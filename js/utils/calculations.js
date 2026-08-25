@@ -150,11 +150,23 @@ export class Calculations {
     }
 
     // 이동 시간 조회
-    static getTravelTime(fromId, toId, travelTimes) {
+    static getTravelTime(fromId, toId, travelTimes = {}) {
+        if (fromId === undefined || toId === undefined || fromId === null || toId === null) {
+            return null;
+        }
+
         const key1 = `${fromId}-${toId}`;
         const key2 = `${toId}-${fromId}`;
-        
-        return travelTimes[key1] || travelTimes[key2] || null;
+        const normalized = travelTimes || {};
+
+        if (Object.prototype.hasOwnProperty.call(normalized, key1)) {
+            return Number(normalized[key1]);
+        }
+        if (Object.prototype.hasOwnProperty.call(normalized, key2)) {
+            return Number(normalized[key2]);
+        }
+
+        return null;
     }
 
     // 스케줄 시간 계산 (핵심 로직)
@@ -181,11 +193,16 @@ export class Calculations {
             // 예측 이동 시간 (기록된 평균값)
             const travelTimeFromPrev = this.getTravelTime(prevAgencyId, stop.agencyId, travelTimes);
             const predictedTravelTimeInSeconds = travelTimeFromPrev !== null ? travelTimeFromPrev * 60 : null;
-    
+            const manualTravelTimeInSeconds = Number.isFinite(stop.manualTravelTimeInMinutes)
+                ? Number(stop.manualTravelTimeInMinutes) * 60
+                : null;
+
             // 1. 이동 시간 결정
             // 같은 그룹 내의 연속된 경유지는 이동 시간을 0으로 처리
             if (stop.groupId && index > 0 && stops[index - 1].groupId === stop.groupId) {
                 travelTimeInSeconds = 0;
+            } else if (manualTravelTimeInSeconds !== null) {
+                travelTimeInSeconds = manualTravelTimeInSeconds;
             } else {
                 // [Request] 상시 기록된 평균값이 표시되게 함. 
                 // 수동 계획값이 있더라도 실제 도착 기록이 없는 경우 평균 이동 시간을 우선 표시합니다.

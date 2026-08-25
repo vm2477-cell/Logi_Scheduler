@@ -448,6 +448,38 @@ export const ActionHandlers = {
     },
 
     // --- 커뮤니케이션 (SmsHandler.js로 분리 권장) ---
+    openSmsComposer(phoneNumbers, messageText) {
+        const sanitizedNumbers = (Array.isArray(phoneNumbers) ? phoneNumbers : [phoneNumbers])
+            .flatMap(value => (typeof value === 'string' ? value.split(',') : [value]))
+            .map(value => String(value || '').replace(/\D/g, ''))
+            .filter(value => value && value.length >= 8);
+
+        const uniqueNumbers = [...new Set(sanitizedNumbers)];
+        if (uniqueNumbers.length === 0) {
+            showNotification('발송할 전화번호가 없습니다. 대리점 전화번호를 먼저 확인해 주세요.', 'error');
+            return false;
+        }
+
+        const body = (messageText || '').trim();
+        if (!body) {
+            showNotification('전송할 메시지 내용이 없습니다.', 'error');
+            return false;
+        }
+
+        const recipients = uniqueNumbers.join(',');
+        const isAndroid = /Android/i.test(navigator.userAgent);
+        const url = `${isAndroid ? 'smsto:' : 'sms:'}${recipients}?body=${encodeURIComponent(body)}`;
+
+        try {
+            window.location.href = url;
+        } catch (error) {
+            console.error('SMS 앱 실행 실패:', error);
+            window.open(url, '_self');
+        }
+
+        return true;
+    },
+
     sendSms() {
         const alwaysSend = App.services.storage.getAlwaysSendSms();
         if (alwaysSend) {
@@ -478,13 +510,12 @@ export const ActionHandlers = {
         const phoneNumbers = allStopsInRotations
             .map(stop => App.state.cache.agenciesMap.get(stop.agencyId))
             .filter(agency => agency && agency.phone)
-            .map(agency => agency.phone.replace(/-/g, '')); // 하이픈 제거
+            .map(agency => agency.phone);
 
-        const uniquePhoneNumbers = [...new Set(phoneNumbers)];
-        const recipients = uniquePhoneNumbers.join(',');
-
-        const url = `sms:${recipients}?body=${encodeURIComponent(messageText)}`;
-        window.location.href = url;
+        const launched = this.openSmsComposer(phoneNumbers, messageText);
+        if (!launched) {
+            return;
+        }
 
         const alwaysSendCheckbox = document.getElementById('always-send-sms-checkbox');
         if (alwaysSendCheckbox && alwaysSendCheckbox.checked) {
@@ -629,13 +660,17 @@ export const ActionHandlers = {
 
     sendDepartureSmsToNextStop(nextAgency, customMessage = null) {
         const message = customMessage || `[배송알림] 출발합니다.`; // 기본값 fallback
-        const phoneNumber = nextAgency.phone.replace(/-/g, '');
-        const url = `sms:${phoneNumber}?body=${encodeURIComponent(message)}`;
-        
-        // 모바일 환경 호환성을 위해 location.href 사용
-        window.location.href = url;
-        
-        showNotification(`'${nextAgency.name}'(으)로 출발 문자를 발송합니다.`, 'info');
+        const phoneNumber = nextAgency?.phone ? nextAgency.phone : '';
+
+        if (!phoneNumber) {
+            showNotification(`'${nextAgency?.name || '대리점'}'의 전화번호가 없어 문자를 보낼 수 없습니다.`, 'error');
+            return;
+        }
+
+        const launched = this.openSmsComposer([phoneNumber], message);
+        if (launched) {
+            showNotification(`'${nextAgency.name}'(으)로 출발 문자를 발송합니다.`, 'info');
+        }
     },
 
     confirmSendDepartureSms() {
@@ -2769,6 +2804,23 @@ export const ActionHandlers = {
 
         if (agency && agency.phone) {
             window.open(`tel:${agency.phone}`);
+        }
+    },
+
+    sendAgencySms(e, target) {
+        const stopId = parseFloat(target.closest('.schedule-row').dataset.stopId);
+        const stop = App.state.editableStops.find(s => s.id === stopId);
+        const agency = stop ? App.state.cache.agenciesMap.get(stop.agencyId) : null;
+
+        if (!agency || !agency.phone) {
+            showNotification('문자를 보낼 대리점 전화번호가 없습니다.', 'error');
+            return;
+        }
+
+        const message = '';
+        const launched = this.openSmsComposer([agency.phone], message);
+        if (launched) {
+            showNotification(`'${agency.name}'에게 문자앱을 열어 보냅니다. 내용을 직접 입력하세요.`, 'info');
         }
     },
 

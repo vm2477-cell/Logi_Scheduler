@@ -303,9 +303,16 @@ export const App = {
             // 이벤트 핸들러 설정
             await this.initEventHandling();
             
-            // Wake Lock 재요청 리스너 등록 (탭 활성화 시)
+            // Wake Lock 재요청 리스너 등록 (화면 전환/백그라운드 전환 시)
             document.addEventListener('visibilitychange', async () => {
-                if (this.state.wakeLockSentinel === null && document.visibilityState === 'visible' && this.state.isGpsAutoRecordEnabled) {
+                if (!this.state.isGpsAutoRecordEnabled) return;
+                if (this.state.wakeLockSentinel === null || document.visibilityState === 'hidden') {
+                    await this.requestWakeLock();
+                }
+            });
+
+            window.addEventListener('pagehide', async () => {
+                if (this.state.isGpsAutoRecordEnabled) {
                     await this.requestWakeLock();
                 }
             });
@@ -555,17 +562,21 @@ export const App = {
 
     // 화면 꺼짐 방지 (Wake Lock) 요청
     async requestWakeLock() {
-        if ('wakeLock' in navigator) {
-            try {
-                this.state.wakeLockSentinel = await navigator.wakeLock.request('screen');
-                console.log('Wake Lock active');
-                this.state.wakeLockSentinel.addEventListener('release', () => {
-                    console.log('Wake Lock released');
-                    this.state.wakeLockSentinel = null;
-                });
-            } catch (err) {
-                console.error(`Wake Lock error: ${err.name}, ${err.message}`);
+        if (!('wakeLock' in navigator)) return;
+
+        try {
+            if (this.state.wakeLockSentinel) {
+                return;
             }
+
+            this.state.wakeLockSentinel = await navigator.wakeLock.request('screen');
+            console.log('Wake Lock active');
+            this.state.wakeLockSentinel.addEventListener('release', () => {
+                console.log('Wake Lock released');
+                this.state.wakeLockSentinel = null;
+            });
+        } catch (err) {
+            console.warn(`Wake Lock unavailable: ${err.name}, ${err.message}`);
         }
     },
 
@@ -1003,6 +1014,29 @@ export const App = {
         }, 1000);
     },
 
+    async syncSelectedDateScheduleFromSupabase(date) {
+        if (!isSupabaseConfigured() || !this.state.isSupabaseEnabled || !date) return;
+
+        try {
+            const remoteSchedule = await this.services.supabaseStorage.loadScheduleForDate(date);
+            if (!remoteSchedule) return;
+
+            const localSchedule = this.services.storage.loadScheduleForDate(date);
+            const remoteTimestamp = remoteSchedule.lastModified ? new Date(remoteSchedule.lastModified).getTime() : 0;
+            const localTimestamp = localSchedule && localSchedule.lastModified ? new Date(localSchedule.lastModified).getTime() : 0;
+
+            if (!localSchedule || remoteTimestamp > localTimestamp) {
+                this.services.storage.saveSchedule(date, remoteSchedule);
+                if (this.state.selectedDate === date) {
+                    this.loadScheduleForDate(date);
+                }
+                console.log('✅ 선택 날짜 원격 스케줄 동기화 완료:', date);
+            }
+        } catch (error) {
+            console.error('선택 날짜 스케줄 원격 동기화 실패:', error);
+        }
+    },
+
     // 날짜별 스케줄 로드
     loadScheduleForDate(date) {
         const dailySchedule = this.services.storage.loadScheduleForDate(date);
@@ -1048,8 +1082,9 @@ export const App = {
     },
 
     // 날짜 선택 및 스케줄 로드
-    selectDateAndLoad(date) {
+    async selectDateAndLoad(date) {
         this.state.selectedDate = date;
+        await this.syncSelectedDateScheduleFromSupabase(date);
         this.loadScheduleForDate(date);
         this.state.lastSaved = null;
         
@@ -1417,9 +1452,13 @@ export const App = {
                     this.services.storage.saveTheme(settings.theme);
                     this.applyTheme(settings.theme);
                 }
-                if (settings.travelTimes) {
-                    this.services.storage.saveTravelTimes(settings.travelTimes);
-                    this.state.travelTimes = settings.travelTimes;
+                if (settings.travelTimes !== undefined && settings.travelTimes !== null) {
+                    const mergedTravelTimes = {
+                        ...this.state.travelTimes,
+                        ...(settings.travelTimes || {})
+                    };
+                    this.services.storage.saveTravelTimes(mergedTravelTimes);
+                    this.state.travelTimes = mergedTravelTimes;
                 }
                 if (settings.alwaysSendSms !== undefined) {
                     this.services.storage.setAlwaysSendSms(settings.alwaysSendSms);
@@ -1483,6 +1522,7 @@ export const App = {
 
             // 현재 선택된 날짜의 스케줄 다시 로드
             if (this.state.selectedDate) {
+                await this.syncSelectedDateScheduleFromSupabase(this.state.selectedDate);
                 this.loadScheduleForDate(this.state.selectedDate);
                 console.log('✅ 현재 날짜 스케줄 로드 완료:', this.state.selectedDate);
             }

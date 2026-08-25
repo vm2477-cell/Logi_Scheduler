@@ -417,18 +417,24 @@ export class SupabaseStorageService {
     }
 
     // 설정 관련 메서드
+    getDeviceScopedSettingsKey(key = 'app_settings') {
+        const deviceId = globalThis.__logisticsDeviceId || localStorage.getItem('logistics_device_id') || 'default-device';
+        return key === 'app_settings' ? `app_settings_${deviceId}` : `${key}_${deviceId}`;
+    }
+
     async saveSettings(key, value) {
         if (!Supabase.isSupabaseConfigured()) return false;
 
         const revisionId = this.currentRevisionId || await this.getActiveRevisionId();
         if (!revisionId) return false;
 
+        const resolvedKey = key === 'app_settings' ? this.getDeviceScopedSettingsKey() : key;
         const supabase = Supabase.getSupabaseClient();
         const { error } = await supabase
             .from('settings')
             .upsert({
                 revision_id: revisionId,
-                key,
+                key: resolvedKey,
                 value
             }, {
                 onConflict: 'revision_id,key'
@@ -448,16 +454,25 @@ export class SupabaseStorageService {
         const revisionId = this.currentRevisionId || await this.getActiveRevisionId();
         if (!revisionId) return defaultValue;
 
+        const resolvedKey = key === 'app_settings' ? this.getDeviceScopedSettingsKey() : key;
         const supabase = Supabase.getSupabaseClient();
         const { data, error } = await supabase
             .from('settings')
             .select('value')
             .eq('revision_id', revisionId)
-            .eq('key', key)
-            .single();
+            .eq('key', resolvedKey)
+            .maybeSingle();
 
         if (error) {
-            if (error.code === 'PGRST116') return defaultValue;
+            if (error.code === 'PGRST116') {
+                const legacyResult = await supabase
+                    .from('settings')
+                    .select('value')
+                    .eq('revision_id', revisionId)
+                    .eq('key', 'app_settings')
+                    .maybeSingle();
+                return legacyResult.data?.value ?? defaultValue;
+            }
             console.error('설정 로드 실패:', error);
             return defaultValue;
         }
@@ -518,27 +533,31 @@ export class SupabaseStorageService {
         const revisionId = this.currentRevisionId || await this.getActiveRevisionId();
         if (!revisionId) return false;
 
+        const resolvedKey = this.getDeviceScopedSettingsKey();
         const supabase = Supabase.getSupabaseClient();
 
-        // 1. 기존 app_settings를 로드합니다.
         const { data: existingSettingsData, error: loadError } = await supabase
             .from('settings')
             .select('value')
             .eq('revision_id', revisionId)
-            .eq('key', 'app_settings')
+            .eq('key', resolvedKey)
             .maybeSingle();
 
-        if (loadError && loadError.code !== 'PGRST116') { // PGRST116은 데이터가 없음을 의미
-            console.error('기존 app_settings 로드 실패:', loadError);
+        if (loadError && loadError.code !== 'PGRST116') {
+            console.error('기존 디바이스 설정 로드 실패:', loadError);
             return false;
         }
 
-        const currentSettings = existingSettingsData?.value || {};
+        const legacySettingsResult = !existingSettingsData ? await supabase
+            .from('settings')
+            .select('value')
+            .eq('revision_id', revisionId)
+            .eq('key', 'app_settings')
+            .maybeSingle() : { data: null };
 
-        // 2. 부분 설정을 기존 설정에 병합합니다.
+        const currentSettings = existingSettingsData?.value || legacySettingsResult.data?.value || {};
         const newSettings = { ...currentSettings, ...partialSettings };
 
-        // 3. 병합된 설정을 다시 저장합니다.
         return this.saveSettings('app_settings', newSettings);
     }
 }

@@ -520,8 +520,27 @@ function handleStopTimeChange(target) {
     const stopIndex = App.state.editableStops.findIndex(s => s.id === stopId);
     if (stopIndex === -1) return;
 
+    const stop = App.state.editableStops[stopIndex];
+
     if (property === 'manualTravelTimeInMinutes') {
         value = value !== '' ? Math.max(0, parseInt(value, 10)) : null;
+        const courseStops = App.state.editableStops.filter(s => s.courseId === stop.courseId);
+        const currentStopIndex = courseStops.findIndex(s => s.id === stop.id);
+        const prevStop = currentStopIndex > 0 ? courseStops[currentStopIndex - 1] : null;
+        const fromAgencyId = prevStop && prevStop.agencyId ? prevStop.agencyId : App.calculations.ASAN_FACTORY.id;
+
+        const key1 = `${fromAgencyId}-${stop.agencyId}`;
+        const key2 = `${stop.agencyId}-${fromAgencyId}`;
+
+        if (value === null || value === undefined || Number.isNaN(value)) {
+            delete App.state.travelTimes[key1];
+            delete App.state.travelTimes[key2];
+        } else {
+            App.state.travelTimes[key1] = value;
+            App.state.travelTimes[key2] = value;
+        }
+
+        App.services.storage.saveTravelTimes(App.state.travelTimes);
     } else {
         value = value || null; // 빈 문자열이면 null로 저장하여 수동 입력을 제거
     }

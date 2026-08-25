@@ -65,6 +65,41 @@ export class StorageService {
         return localStorage.getItem(key) || defaultValue;
     }
 
+    _getDeviceScopedKey(key) {
+        const deviceId = globalThis.__logisticsDeviceId || localStorage.getItem('logistics_device_id') || 'default-device';
+        return `${this.prefix}${key}_${deviceId}`;
+    }
+
+    _saveDeviceScopedJSON(key, value) {
+        this._saveJSON(this._getDeviceScopedKey(key), value);
+    }
+
+    _loadDeviceScopedJSON(key, defaultValue) {
+        const deviceKey = this._getDeviceScopedKey(key);
+        const deviceValue = this._loadJSON(deviceKey, null);
+        if (deviceValue !== null) return deviceValue;
+        const legacyValue = this._loadJSON(`${this.prefix}${key}`, defaultValue);
+        if (legacyValue !== defaultValue) {
+            this._saveJSON(deviceKey, legacyValue);
+        }
+        return legacyValue;
+    }
+
+    _saveDeviceScopedString(key, value) {
+        this._saveString(this._getDeviceScopedKey(key), value);
+    }
+
+    _loadDeviceScopedString(key, defaultValue) {
+        const deviceKey = this._getDeviceScopedKey(key);
+        const deviceValue = this._loadString(deviceKey, null);
+        if (deviceValue !== null) return deviceValue;
+        const legacyValue = this._loadString(`${this.prefix}${key}`, defaultValue);
+        if (legacyValue !== defaultValue) {
+            this._saveString(deviceKey, legacyValue);
+        }
+        return legacyValue;
+    }
+
     // 스케줄 관련 메서드
     async saveSchedule(date, data) {
         const timestamp = new Date().toISOString();
@@ -133,19 +168,19 @@ export class StorageService {
 
     // UI 설정
     saveColumnWidths(widths) {
-        this._saveJSON(`${this.prefix}columnWidths`, widths);
+        this._saveDeviceScopedJSON('columnWidths', widths);
     }
 
     loadColumnWidths() {
-        return this._loadJSON(`${this.prefix}columnWidths`, null);
+        return this._loadDeviceScopedJSON('columnWidths', null);
     }
 
     saveShowMessageArrivalTime(show) {
-        this._saveJSON(`${this.prefix}showMessageArrivalTime`, show);
+        this._saveDeviceScopedJSON('showMessageArrivalTime', show);
     }
 
     loadShowMessageArrivalTime() {
-        return this._loadJSON(`${this.prefix}showMessageArrivalTime`, true);
+        return this._loadDeviceScopedJSON('showMessageArrivalTime', true);
     }
 
     // 차계부
@@ -168,36 +203,34 @@ export class StorageService {
 
     // 기타 설정
     savePreferredNavApp(app) {
-        this._saveString(`${this.prefix}preferredNavApp`, app);
+        this._saveDeviceScopedString('preferredNavApp', app);
     }
 
     loadPreferredNavApp() {
-        return this._loadString(`${this.prefix}preferredNavApp`, '');
+        return this._loadDeviceScopedString('preferredNavApp', '');
     }
 
     saveTheme(theme) {
-        this._saveString(`${this.prefix}theme`, theme);
+        this._saveDeviceScopedString('theme', theme);
     }
 
     loadTheme() {
-        return this._loadString(`${this.prefix}theme`, null);
+        return this._loadDeviceScopedString('theme', null);
     }
 
     saveDriverName(name) {
-        this._saveString(`${this.prefix}driverName`, name);
+        this._saveDeviceScopedString('driverName', name);
     }
 
     loadDriverName() {
-        return this._loadString(`${this.prefix}driverName`, '');
+        return this._loadDeviceScopedString('driverName', '');
     }
 
     saveMessageFontSize(size) {
-        this._saveString(`${this.prefix}messageFontSize`, size);
+        this._saveDeviceScopedString('messageFontSize', size);
         // Supabase 동기화가 활성화되어 있으면 Supabase에도 저장
         if (isSupabaseConfigured()) {
             try {
-                // _isRealtimeUpdate 플래그는 실시간 업데이트로 인한 저장을 방지하는 용도
-                // 여기서는 사용자 액션에 의한 저장으로 간주하여 Supabase에 푸시
                 import('./supabase-storage-service.js').then(({ SupabaseStorageService }) => {
                     const supabaseStorage = new SupabaseStorageService();
                     supabaseStorage.updateAppSettings({ messageFontSize: parseInt(size, 10) });
@@ -209,19 +242,16 @@ export class StorageService {
     }
 
     loadMessageFontSize() {
-        return this._loadString(`${this.prefix}messageFontSize`, '100');
+        return this._loadDeviceScopedString('messageFontSize', '100');
     }
 
     saveGlobalFontSize(size) {
-        this._saveString(`${this.prefix}globalFontSize`, size);
-        // Supabase 동기화가 활성화되어 있으면 Supabase에도 저장
+        this._saveDeviceScopedString('globalFontSize', size);
         if (isSupabaseConfigured()) {
             try {
-                // _isRealtimeUpdate 플래그는 실시간 업데이트로 인한 저장을 방지하는 용도
-                // 여기서는 사용자 액션에 의한 저장으로 간주하여 Supabase에 푸시
                 import('./supabase-storage-service.js').then(({ SupabaseStorageService }) => {
                     const supabaseStorage = new SupabaseStorageService();
-                    supabaseStorage.updateAppSettings({ globalFontSize: size }); // size는 이미 숫자
+                    supabaseStorage.updateAppSettings({ globalFontSize: size });
                 });
             } catch (error) {
                 console.error('Supabase globalFontSize 저장 실패:', error);
@@ -230,15 +260,15 @@ export class StorageService {
     }
 
     loadGlobalFontSize() {
-        return this._loadString(`${this.prefix}globalFontSize`, '100');
+        return this._loadDeviceScopedString('globalFontSize', '100');
     }
 
     getAlwaysSendSms() {
-        return this._loadJSON(`${this.prefix}alwaysSendSms`, false);
+        return this._loadDeviceScopedJSON('alwaysSendSms', false);
     }
 
     setAlwaysSendSms(value) {
-        this._saveJSON(`${this.prefix}alwaysSendSms`, value);
+        this._saveDeviceScopedJSON('alwaysSendSms', value);
     }
 
     saveAutoBackupSettings(settings) {
@@ -262,21 +292,21 @@ export class StorageService {
     }
 
     saveGpsAutoRecordEnabled(enabled) {
-        this._saveJSON(`${this.prefix}gpsAutoRecordEnabled`, enabled);
+        this._saveDeviceScopedJSON('gpsAutoRecordEnabled', enabled);
     }
 
     loadGpsAutoRecordEnabled() {
-        return this._loadJSON(`${this.prefix}gpsAutoRecordEnabled`, true);
+        return this._loadDeviceScopedJSON('gpsAutoRecordEnabled', true);
     }
 
     // 출발 시 자동 문자 발송 설정 저장
     saveAutoSmsOnDepartureEnabled(enabled) {
-        this._saveJSON(`${this.prefix}autoSmsOnDepartureEnabled`, enabled);
+        this._saveDeviceScopedJSON('autoSmsOnDepartureEnabled', enabled);
     }
 
     // 출발 시 자동 문자 발송 설정 로드
     loadAutoSmsOnDepartureEnabled() {
-        return this._loadJSON(`${this.prefix}autoSmsOnDepartureEnabled`, true);
+        return this._loadDeviceScopedJSON('autoSmsOnDepartureEnabled', true);
     }
 
     // 보정 상태

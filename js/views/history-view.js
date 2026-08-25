@@ -117,7 +117,7 @@ export class HistoryView {
         } else if (schedule.distanceType === '초장거리') {
             bgClass = 'bg-red-50 dark:bg-red-900/30';
         } else if (schedule.distanceType === '중장거리') {
-            bgClass = 'bg-yellow-50 dark:bg-yellow-900/30';
+            bgClass = 'bg-amber-50 dark:bg-amber-900/30';
         }
 
         return `
@@ -183,7 +183,7 @@ export class HistoryView {
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 dark:text-gray-400">중장거리</p>
-                        <p class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">${summary.mediumHaul}</p>
+                        <p class="text-2xl font-bold text-amber-600 dark:text-amber-400">${summary.mediumHaul}</p>
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 dark:text-gray-400">초장거리</p>
