@@ -460,15 +460,11 @@ export const ActionHandlers = {
             return false;
         }
 
-        const body = (messageText || '').trim();
-        if (!body) {
-            showNotification('전송할 메시지 내용이 없습니다.', 'error');
-            return false;
-        }
-
+        const body = (messageText ?? '').trim();
         const recipients = uniqueNumbers.join(',');
         const isAndroid = /Android/i.test(navigator.userAgent);
-        const url = `${isAndroid ? 'smsto:' : 'sms:'}${recipients}?body=${encodeURIComponent(body)}`;
+        const baseUrl = `${isAndroid ? 'smsto:' : 'sms:'}${recipients}`;
+        const url = body ? `${baseUrl}?body=${encodeURIComponent(body)}` : baseUrl;
 
         try {
             window.location.href = url;
@@ -491,11 +487,7 @@ export const ActionHandlers = {
     },
 
     confirmSendSms() {
-        const messageText = document.getElementById('message-preview')?.textContent;
-        if (!messageText) {
-            showNotification('전송할 메시지 내용이 없습니다.', 'error');
-            return;
-        }
+        const messageText = document.getElementById('message-preview')?.textContent ?? '';
 
         // 현재 필터 상태에 따라 수신자 전화번호 수집
         let rotations = App.getters.getRotationsForDay();
@@ -2730,12 +2722,11 @@ export const ActionHandlers = {
         this._savePreferredNavAppIfChecked('kakao-navi');
         const { destinationName, destinationAddress, destinationLat, destinationLon } = App.state.directionsInfo;
         let url;
-        if (destinationLat && destinationLon) {
-            // Kakao Navi deep link for car route with destination coordinates
-            url = `kakaonavi://navigate?coord_type=wgs84&x=${destinationLon}&y=${destinationLat}&rp=${encodeURIComponent(destinationName)}`;
-        } else if (destinationAddress) {
-            // Fallback for address only (Kakao Navi might search for the address using d_name)
-            url = `kakaonavi://search?q=${encodeURIComponent(destinationAddress)}`;        }
+        if (destinationAddress) {
+            url = `kakaonavi://search?q=${encodeURIComponent(destinationAddress)}`;
+        } else if (destinationLat && destinationLon) {
+            url = `kakaonavi://navigate?coord_type=wgs84&x=${destinationLon}&y=${destinationLat}&rp=${encodeURIComponent(destinationName || destinationAddress || '도착지')}`;
+        }
         
         if (url) {
             window.location.href = url;
@@ -2748,10 +2739,10 @@ export const ActionHandlers = {
         this._savePreferredNavAppIfChecked('naver-map');
         const { destinationName, destinationAddress, destinationLat, destinationLon } = App.state.directionsInfo;
         let url;
-        if (destinationLat && destinationLon) {
-            url = `nmap://route/car?dlat=${destinationLat}&dlng=${destinationLon}&dname=${encodeURIComponent(destinationName)}&appname=배송스케줄러`;
-        } else if (destinationAddress) {
+        if (destinationAddress) {
             url = `nmap://search?query=${encodeURIComponent(destinationAddress)}&appname=배송스케줄러`;
+        } else if (destinationLat && destinationLon) {
+            url = `nmap://route/car?dlat=${destinationLat}&dlng=${destinationLon}&dname=${encodeURIComponent(destinationName || '도착지')}&appname=배송스케줄러`;
         }
         
         if (url) {
@@ -2765,10 +2756,10 @@ export const ActionHandlers = {
         this._savePreferredNavAppIfChecked('tmap');
         const { destinationName, destinationAddress, destinationLat, destinationLon } = App.state.directionsInfo;
         let url;
-        if (destinationLat && destinationLon) {
-            url = `tmap://route?goalx=${destinationLon}&goaly=${destinationLat}&goalname=${encodeURIComponent(destinationName)}`;
-        } else if (destinationAddress) {
+        if (destinationAddress) {
             url = `tmap://search?name=${encodeURIComponent(destinationAddress)}`;
+        } else if (destinationLat && destinationLon) {
+            url = `tmap://route?goalx=${destinationLon}&goaly=${destinationLat}&goalname=${encodeURIComponent(destinationName || '도착지')}`;
         }
 
         if (url) {
@@ -2782,12 +2773,10 @@ export const ActionHandlers = {
         this._savePreferredNavAppIfChecked('atlan');
         const { destinationName, destinationAddress, destinationLat, destinationLon } = App.state.directionsInfo;
         let url;
-        if (destinationLat && destinationLon) {
-            // Atlan deep link for car route with destination coordinates
-            url = `atlan://navi?dest_name=${encodeURIComponent(destinationName)}&dest_lat=${destinationLat}&dest_lon=${destinationLon}`;
-        } else if (destinationAddress) {
-            // Fallback for address only
+        if (destinationAddress) {
             url = `atlan://search?query=${encodeURIComponent(destinationAddress)}`;
+        } else if (destinationLat && destinationLon) {
+            url = `atlan://navi?dest_name=${encodeURIComponent(destinationName || '도착지')}&dest_lat=${destinationLat}&dest_lon=${destinationLon}`;
         }
         
         if (url) {
