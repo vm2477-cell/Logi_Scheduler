@@ -120,7 +120,8 @@ export class HistoryView {
             bgClass = 'bg-yellow-50 dark:bg-yellow-900/30';
         }
 
-        const cardStyle = schedule.distanceType === '중장거리' ? 'background-color: rgb(254 249 195 / 0.9);' : '';
+        const mediumDistanceColor = '#ca8a04';
+        const cardStyle = schedule.distanceType === '중장거리' ? `background-color: rgba(202, 138, 4, 0.14); border-left-color: ${mediumDistanceColor}; color: ${mediumDistanceColor};` : '';
 
         return `
             <div class="${bgClass} p-4 rounded-lg shadow-sm border-l-4 ${isCompletedClass}" style="${cardStyle}">
@@ -185,7 +186,7 @@ export class HistoryView {
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 dark:text-gray-400">중장거리</p>
-                        <p class="text-2xl font-bold text-yellow-600 dark:text-yellow-400" style="color: #ca8a04;">${summary.mediumHaul}</p>
+                        <p class="text-2xl font-bold" style="color: #ca8a04;">${summary.mediumHaul}</p>
                     </div>
                     <div>
                         <p class="text-sm text-gray-500 dark:text-gray-400">초장거리</p>
