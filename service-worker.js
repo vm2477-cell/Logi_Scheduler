@@ -3,6 +3,29 @@ import { APP_VERSION } from './js/config/version.js'; // 상대 경로로 수정
 const CACHE_VERSION = APP_VERSION;
 const CACHE_NAME = `배송스케줄러-v${CACHE_VERSION}`;
 
+function createFallbackResponse(body, status = 503, contentType = 'text/plain; charset=utf-8') {
+    return new Response(body, {
+        status,
+        headers: { 'Content-Type': contentType }
+    });
+}
+
+async function getOfflineFallback(request) {
+    const cachedIndex = await caches.match('./index.html');
+    if (cachedIndex) {
+        return cachedIndex;
+    }
+
+    if (request && request.destination === 'image') {
+        const cachedImage = await caches.match('./images/100.png');
+        if (cachedImage) {
+            return cachedImage;
+        }
+    }
+
+    return createFallbackResponse('요청한 리소스를 사용할 수 없습니다. 네트워크 연결을 확인해주세요.', 503);
+}
+
 // 캐시할 파일 목록
 const FILES_TO_CACHE = [
     './',
@@ -131,10 +154,11 @@ self.addEventListener('fetch', (event) => {
                         return networkResponse;
                     });
                 })
-                .catch(() => {
+                .catch(async () => {
                     // 네트워크 실패(기기 오프라인) 또는 응답 오류(서버 오프라인) 시, 캐시에서 index.html을 찾아서 반환합니다.
                     console.log(`[Service Worker] Serving navigation request for ${event.request.url} from cache.`);
-                    return caches.match('./index.html');
+                    const cachedResponse = await caches.match('./index.html');
+                    return cachedResponse || createFallbackResponse('<!doctype html><html><body>오프라인 상태입니다.</body></html>', 503, 'text/html; charset=utf-8');
                 })
         );
         return; // 네비게이션 요청 처리는 여기서 종료
@@ -162,17 +186,21 @@ self.addEventListener('fetch', (event) => {
                 }
                 return networkResponse;
             })
-            .catch((error) => {
-                return caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-                    if (cachedResponse) {
-                        return cachedResponse;
+            .catch(async (error) => {
+                const cachedResponse = await caches.match(event.request, { ignoreSearch: true });
+                if (cachedResponse) {
+                    return cachedResponse;
+                }
+
+                // 캐시에도 없고 네트워크도 안되는 경우 이미지나 특정 페이지에 대한 폴백 제공 가능
+                if (event.request.destination === 'image') {
+                    const imageFallback = await caches.match('./images/100.png');
+                    if (imageFallback) {
+                        return imageFallback;
                     }
-                    // 캐시에도 없고 네트워크도 안되는 경우 이미지나 특정 페이지에 대한 폴백 제공 가능
-                    if (event.request.destination === 'image') {
-                        return caches.match('./images/100.png');
-                    }
-                    return undefined;
-                });
+                }
+
+                return getOfflineFallback(event.request);
             })
     );
 });
