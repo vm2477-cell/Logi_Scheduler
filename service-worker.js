@@ -50,7 +50,6 @@ const FILES_TO_CACHE = [
     './js/handlers/action-handlers.js',
     './js/handlers/event-handlers.js',
     './js/handlers/index.js',
-    './js/handlers/ui-handlers.js',
     './js/services/db-service.js',
     './js/services/geolocation-service.js',
     './js/services/storage-service.js',
