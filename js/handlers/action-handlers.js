@@ -637,6 +637,17 @@ export const ActionHandlers = {
 
             App.state.travelTimes = newTravelTimes;
             App.services.storage.saveTravelTimes(newTravelTimes);
+            App.state.courseCompletionStatus[courseId] = true;
+
+            const allCourseIds = [...new Set(App.state.editableStops
+                .filter(stop => stop.courseId !== null && stop.courseId !== undefined)
+                .map(stop => Number(stop.courseId)))];
+            const allCompleted = allCourseIds.length === 0 || allCourseIds.every(id => App.state.courseCompletionStatus[id]);
+            if (allCompleted) {
+                App.state.isCompleted = true;
+                App.state.isEditingLocked = true;
+            }
+
             showNotification(`'${App.state.cache.coursesMap.get(courseId)?.name}' 코스의 평균 이동시간이 업데이트되었습니다.`, 'success');
 
             App.services.storage.clearCorrectionState(App.state.selectedDate);

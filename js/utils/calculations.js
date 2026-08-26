@@ -197,20 +197,22 @@ export class Calculations {
                 ? Number(stop.manualTravelTimeInMinutes) * 60
                 : null;
 
+            const isScheduleCompleted = !!(App.state && (App.state.isCompleted || App.state.courseCompletionStatus?.[stop.courseId]));
+            const shouldApplyManualArrivalOverride = !!(stop.manualArrivalTime && isBaseTimeValid && !isScheduleCompleted);
+
             // 1. 이동 시간 결정
             // 같은 그룹 내의 연속된 경유지는 이동 시간을 0으로 처리
             if (stop.groupId && index > 0 && stops[index - 1].groupId === stop.groupId) {
                 travelTimeInSeconds = 0;
-            } else if (manualTravelTimeInSeconds !== null) {
+            } else if (manualTravelTimeInSeconds !== null && !isScheduleCompleted) {
                 travelTimeInSeconds = manualTravelTimeInSeconds;
             } else {
-                // [Request] 상시 기록된 평균값이 표시되게 함. 
-                // 수동 계획값이 있더라도 실제 도착 기록이 없는 경우 평균 이동 시간을 우선 표시합니다.
+                // 평상시/완료 후에는 저장된 평균 이동시간을 표시합니다.
                 travelTimeInSeconds = predictedTravelTimeInSeconds ?? 0;
             }
-    
+
             // 2. 도착 시간 결정
-            if (stop.manualArrivalTime && isBaseTimeValid) {
+            if (shouldApplyManualArrivalOverride) {
                 try {
                     const [arrH, arrM] = stop.manualArrivalTime.split(':');
                     const manualArrivalDate = new Date(`2000-01-01T${arrH.padStart(2, '0')}:${arrM.padStart(2, '0')}:00`);

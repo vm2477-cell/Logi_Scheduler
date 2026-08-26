@@ -628,9 +628,37 @@ export const App = {
         this.services.storage.saveTheme(theme);
     },
 
+    maybeAutoCompleteSchedule() {
+        if (this.state.isCompleted || this.state.isEditingLocked) {
+            return;
+        }
+
+        const now = new Date();
+        const afterSixPM = now.getHours() >= 18;
+        if (!afterSixPM) {
+            return;
+        }
+
+        const courseIdsInSchedule = [...new Set(this.state.editableStops
+            .filter(stop => stop.courseId !== null && stop.courseId !== undefined)
+            .map(stop => Number(stop.courseId)))];
+
+        this.state.isCompleted = true;
+        this.state.isEditingLocked = true;
+        this.state.courseCompletionStatus = {
+            ...this.state.courseCompletionStatus,
+            ...Object.fromEntries(courseIdsInSchedule.map(id => [id, true]))
+        };
+
+        this.debouncedSave();
+        showNotification('스케줄이 자동 완료 처리되었습니다.', 'info');
+    },
+
     // 메인 렌더링 함수
     render() {
         try {
+            this.maybeAutoCompleteSchedule();
+
             // 뷰 모드나 UI 구조에 영향을 주는 핵심 상태가 변경되었을 때 전체 컨테이너를 다시 그림
             const isManagerToggled = this._lastCourseManagerState !== this.state.isCourseManagerOpen;
             const isCompletionToggled = this._lastIsCompleted !== this.state.isCompleted;
