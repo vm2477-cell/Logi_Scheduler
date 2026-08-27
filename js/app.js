@@ -653,6 +653,18 @@ export const App = {
             return;
         }
 
+        const hasStartedRoute = this.state.editableStops.some(stop =>
+            stop.manualArrivalTime ||
+            stop.manualDepartureTime ||
+            stop.actualWorkTimeInSeconds !== undefined && stop.actualWorkTimeInSeconds !== null ||
+            stop.arrivalTimeInSeconds !== undefined && stop.arrivalTimeInSeconds !== null ||
+            stop.departureTimeInSeconds !== undefined && stop.departureTimeInSeconds !== null
+        );
+
+        if (!hasStartedRoute) {
+            return;
+        }
+
         this.state.isCompleted = true;
         this.state.isEditingLocked = true;
         this.state.courseCompletionStatus = {
