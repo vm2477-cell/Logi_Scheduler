@@ -628,6 +628,16 @@ export const App = {
         this.services.storage.saveTheme(theme);
     },
 
+    isScheduleDatePastOrToday(dateString) {
+        if (!dateString) return false;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const selected = new Date(dateString);
+        if (Number.isNaN(selected.getTime())) return false;
+        selected.setHours(0, 0, 0, 0);
+        return selected.getTime() <= today.getTime();
+    },
+
     maybeAutoCompleteSchedule() {
         if (this.state.isCompleted || this.state.isEditingLocked) {
             return;
@@ -635,6 +645,12 @@ export const App = {
 
         if (!this.state.editableStops || this.state.editableStops.length === 0) {
             this.state.isCompleted = false;
+            return;
+        }
+
+        if (!this.isScheduleDatePastOrToday(this.state.selectedDate)) {
+            this.state.isCompleted = false;
+            this.state.isEditingLocked = false;
             return;
         }
 
@@ -656,9 +672,9 @@ export const App = {
         const hasStartedRoute = this.state.editableStops.some(stop =>
             stop.manualArrivalTime ||
             stop.manualDepartureTime ||
-            stop.actualWorkTimeInSeconds !== undefined && stop.actualWorkTimeInSeconds !== null ||
-            stop.arrivalTimeInSeconds !== undefined && stop.arrivalTimeInSeconds !== null ||
-            stop.departureTimeInSeconds !== undefined && stop.departureTimeInSeconds !== null
+            (stop.actualWorkTimeInSeconds !== undefined && stop.actualWorkTimeInSeconds !== null) ||
+            (stop.arrivalTimeInSeconds !== undefined && stop.arrivalTimeInSeconds !== null) ||
+            (stop.departureTimeInSeconds !== undefined && stop.departureTimeInSeconds !== null)
         );
 
         if (!hasStartedRoute) {
@@ -1090,6 +1106,13 @@ export const App = {
     // 날짜별 스케줄 로드
     loadScheduleForDate(date) {
         const dailySchedule = this.services.storage.loadScheduleForDate(date);
+        const isPastOrToday = this.isScheduleDatePastOrToday(date);
+
+        // 미래 날짜에는 완료/잠금 상태가 남아있어서는 안 됩니다. 과거/당일 데이터만 완료 처리 허용.
+        if (!isPastOrToday) {
+            this.state.isCompleted = false;
+            this.state.isEditingLocked = false;
+        }
         
         if (dailySchedule) {
             this.state.editableStops = dailySchedule.stops.map(s => {
@@ -1115,7 +1138,7 @@ export const App = {
             this.state.additionalMessagesByCourse = dailySchedule.additionalMessages || {};
             this.state.courseCompletionStatus = dailySchedule.courseCompletionStatus || {};
             this.state.selectedCourseOrder = dailySchedule.selectedCourseOrder || [];
-            this.state.isCompleted = dailySchedule.isCompleted || false;
+            this.state.isCompleted = isPastOrToday && (dailySchedule.isCompleted || false);
             this.state.departureTimesByCourse = dailySchedule.departureTimes || {};
         } else {
             // 새 스케줄 초기화
@@ -1143,8 +1166,11 @@ export const App = {
         today.setHours(0, 0, 0, 0);
         const selected = new Date(date);
         selected.setHours(0, 0, 0, 0);
-        
-        this.state.isEditingLocked = selected.getTime() < today.getTime() || this.state.isCompleted;
+
+        const isPastOrToday = selected.getTime() <= today.getTime();
+        // 미래 날짜는 절대로 완료 상태로 남겨두지 않는다. 이미 저장된 완료 플래그를 정리해 재잠금 방지.
+        this.state.isCompleted = isPastOrToday ? this.state.isCompleted : false;
+        this.state.isEditingLocked = isPastOrToday && (selected.getTime() < today.getTime() || this.state.isCompleted);
 
         // 보정 모드 상태 복원
         this.state.activeCorrectionCourseId = null;

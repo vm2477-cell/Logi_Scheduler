@@ -2640,6 +2640,13 @@ export const ActionHandlers = {
 
     // 스케줄 완료 확인
     confirmCompleteSchedule() {
+        const selectedDate = App.state.selectedDate;
+        if (!App.isScheduleDatePastOrToday(selectedDate)) {
+            this.closeAllModals();
+            showNotification('미래 스케줄은 완료 처리할 수 없습니다.', 'warning');
+            return;
+        }
+
         App.state.isCompleted = true;
         App.state.isEditingLocked = true;
         App.saveSchedule(); // 현재 상태 저장
@@ -2655,6 +2662,11 @@ export const ActionHandlers = {
 
     // 스케줄 다시 열기
     reopenSchedule() {
+        if (!App.isScheduleDatePastOrToday(App.state.selectedDate)) {
+            showNotification('미래 스케줄은 완료 상태로 표시되지 않으므로 다시 열기할 필요가 없습니다.', 'info');
+            return;
+        }
+
         if (App.state.isCompleted) {
             showNotification('이미 완료된 스케줄은 조건 재충족으로 다시 열 수 없습니다.', 'warning');
             return;
