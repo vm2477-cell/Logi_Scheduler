@@ -578,6 +578,25 @@ export const ActionHandlers = {
         }
         App.render();
     },
+    refreshCourseTravelTimes(courseId, state = null) {
+        const correctionState = state || App.state.correctionStatesByCourse?.[courseId];
+        if (!courseId || !correctionState) return;
+
+        const rotation = App.getters.getRotationsForDay().find(r => r.course.id === courseId);
+        const courseStops = rotation ? rotation.stops : [];
+        if (!courseStops.length) return;
+
+        const newTravelTimes = App.calculations.updateAverageTravelTimes(
+            correctionState.recordedTimes,
+            App.state.travelTimes,
+            courseStops,
+            App.calculations.ASAN_FACTORY.id
+        );
+
+        App.state.travelTimes = newTravelTimes;
+        App.services.storage.saveTravelTimes(newTravelTimes);
+    },
+
     correctionArrive(e, target) {
         const courseId = App.state.activeCorrectionCourseId;
         if (courseId === null) return;
@@ -626,23 +645,15 @@ export const ActionHandlers = {
             App.debouncedSave();
         }
 
-        if (locationId === App.calculations.ASAN_FACTORY.id) {
-            const courseStops = App.getters.getRotationsForDay().find(r => r.course.id === courseId)?.stops || [];
-            const newTravelTimes = App.calculations.updateAverageTravelTimes(
-                state.recordedTimes,
-                App.state.travelTimes,
-                courseStops,
-                App.calculations.ASAN_FACTORY.id
-            );
+        this.refreshCourseTravelTimes(courseId, state);
 
-            App.state.travelTimes = newTravelTimes;
-            App.services.storage.saveTravelTimes(newTravelTimes);
+        if (locationId === App.calculations.ASAN_FACTORY.id) {
             App.state.courseCompletionStatus[courseId] = true;
 
             const allCourseIds = [...new Set(App.state.editableStops
                 .filter(stop => stop.courseId !== null && stop.courseId !== undefined)
                 .map(stop => Number(stop.courseId)))];
-            const allCompleted = allCourseIds.length === 0 || allCourseIds.every(id => App.state.courseCompletionStatus[id]);
+            const allCompleted = allCourseIds.length > 0 && allCourseIds.every(id => App.state.courseCompletionStatus[id]);
             if (allCompleted) {
                 App.state.isCompleted = true;
                 App.state.isEditingLocked = true;
@@ -771,6 +782,8 @@ export const ActionHandlers = {
                 }
             }
         }
+
+        this.refreshCourseTravelTimes(courseId, state);
 
         const rotation = App.getters.getRotationsForDay().find(r => r.course.id === courseId);
         const courseStops = rotation ? rotation.stops : [];
@@ -2642,6 +2655,11 @@ export const ActionHandlers = {
 
     // 스케줄 다시 열기
     reopenSchedule() {
+        if (App.state.isCompleted) {
+            showNotification('이미 완료된 스케줄은 조건 재충족으로 다시 열 수 없습니다.', 'warning');
+            return;
+        }
+
         // 1. Modify state
         App.state.isCompleted = false;
 
@@ -2832,6 +2850,12 @@ export const ActionHandlers = {
 
     // 수정 잠금 해제 확인
     confirmUnlockEditing() {
+        if (App.state.isCompleted) {
+            this.closeAllModals();
+            showNotification('완료된 스케줄은 잠금 해제를 할 수 없습니다.', 'warning');
+            return;
+        }
+
         App.state.isEditingLocked = false;
         this.closeAllModals();
         App.render();

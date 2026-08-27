@@ -633,6 +633,11 @@ export const App = {
             return;
         }
 
+        if (!this.state.editableStops || this.state.editableStops.length === 0) {
+            this.state.isCompleted = false;
+            return;
+        }
+
         const now = new Date();
         const afterSixPM = now.getHours() >= 18;
         if (!afterSixPM) {
@@ -642,6 +647,11 @@ export const App = {
         const courseIdsInSchedule = [...new Set(this.state.editableStops
             .filter(stop => stop.courseId !== null && stop.courseId !== undefined)
             .map(stop => Number(stop.courseId)))];
+
+        if (courseIdsInSchedule.length === 0) {
+            this.state.isCompleted = false;
+            return;
+        }
 
         this.state.isCompleted = true;
         this.state.isEditingLocked = true;
