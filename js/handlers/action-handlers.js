@@ -2913,6 +2913,20 @@ export const ActionHandlers = {
             return;
         }
 
+        // 검색으로 숨겨진 코스의 기존 선택은 보존하면서 현재 표시된 코스 선택만 반영합니다.
+        const visibleCourseIds = [...modal.querySelectorAll('#edit-agency-courses input[name="courseIds"]')]
+            .map(input => parseInt(input.value, 10))
+            .filter(courseId => !isNaN(courseId));
+        const checkedVisibleCourseIds = [...modal.querySelectorAll('#edit-agency-courses input[name="courseIds"]:checked')]
+            .map(input => parseInt(input.value, 10))
+            .filter(courseId => !isNaN(courseId));
+        const existingHiddenCourseIds = (cleanedData.courseIds || [])
+            .filter(courseId => !visibleCourseIds.includes(courseId));
+        cleanedData.courseIds = [...new Set([
+            ...existingHiddenCourseIds,
+            ...checkedVisibleCourseIds
+        ])];
+
         App.state.agencies[agencyIndex] = cleanedData;
         
         App.services.storage.saveAgencies(App.state.agencies);
