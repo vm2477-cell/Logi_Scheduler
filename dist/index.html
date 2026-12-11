@@ -70,7 +70,7 @@
     
     <!-- 외부 라이브러리 -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-  <script type="module" crossorigin src="/assets/index-Dgumodbw.js"></script>
+  <script type="module" crossorigin src="/assets/index-CDeWvnJ8.js"></script>
 </head>
 
 <body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 p-2 sm:p-4 transition-colors duration-300">
@@ -79,9 +79,11 @@
 
     <!-- 메인 앱 컨테이너 -->
     <div id="app" class="max-w-7xl mx-auto bg-white dark:bg-gray-800 shadow-lg rounded-lg py-4 px-1 sm:p-6">
-        <header class="flex flex-col sm:flex-row justify-between sm:items-center border-b border-gray-200 dark:border-gray-700 pb-4 mb-4 gap-4">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:space-x-4 gap-2 sm:gap-0 w-full sm:w-auto">
+        <header class="flex flex-col gap-4 border-b border-gray-200 dark:border-gray-700 pb-4 mb-4">
+            <div class="flex items-center">
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-800 dark:text-white">배송 스케줄러</h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
                 <div id="course-display" class="flex items-center space-x-2 p-2 rounded bg-gray-100 dark:bg-gray-700">
                     <span class="text-sm font-medium text-gray-600 dark:text-gray-300">현재 스케줄:</span>
                 </div>
@@ -92,23 +94,21 @@
                 </div>
                 <div id="last-saved-info" class="text-sm text-gray-500 dark:text-gray-400"></div>
             </div>
-            <div class="flex items-center space-x-2 flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <label for="selected-date" class="sr-only">날짜 선택</label>
                 <input type="date" id="selected-date" class="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2 rounded text-sm w-full sm:w-36">
-                <div class="flex items-center space-x-2">
-                    <button data-action="toggle-fullscreen" id="fullscreen-toggle" class="bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 px-4 py-2 rounded text-sm hover:bg-gray-300 dark:hover:bg-gray-500">전체화면</button>
-                </div>
-                <nav class="relative block w-full min-w-0 text-left sm:flex-1 sm:basis-0" role="navigation" aria-label="Main navigation">
-                    <div class="flex w-full min-w-0 flex-wrap justify-start gap-2">
-                        <button data-action="switch-view" data-view="schedule" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="schedule-view-btn">스케줄</button>
-                        <button data-action="switch-view" data-view="analysis" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="analysis-view-btn">파일 분석</button>
-                        <button data-action="switch-view" data-view="settings" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="settings-view-btn">설정</button>
-                        <button data-action="switch-view" data-view="history" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="history-view-btn">히스토리</button>
-                        <button data-action="switch-view" data-view="manual" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="manual-view-btn">메뉴얼</button>
-                        <button data-action="switch-view" data-view="vehicleLog" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="vehicleLog-view-btn">차계부</button>
-                    </div>
-                </nav>
+                <button data-action="toggle-fullscreen" id="fullscreen-toggle" class="bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 px-4 py-2 rounded text-sm hover:bg-gray-300 dark:hover:bg-gray-500">전체화면</button>
             </div>
+            <nav class="relative block w-full min-w-0 text-left" role="navigation" aria-label="Main navigation">
+                <div class="flex w-full min-w-0 flex-wrap justify-start gap-2">
+                    <button data-action="switch-view" data-view="schedule" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="schedule-view-btn">스케줄</button>
+                    <button data-action="switch-view" data-view="analysis" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="analysis-view-btn">파일 분석</button>
+                    <button data-action="switch-view" data-view="settings" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="settings-view-btn">설정</button>
+                    <button data-action="switch-view" data-view="history" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="history-view-btn">히스토리</button>
+                    <button data-action="switch-view" data-view="manual" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="manual-view-btn">메뉴얼</button>
+                    <button data-action="switch-view" data-view="vehicleLog" class="shrink-0 whitespace-nowrap rounded px-4 py-3 text-base font-medium min-h-[57px] sm:min-h-[52px] focus:outline-none focus:ring-2 focus:ring-offset-2" id="vehicleLog-view-btn">차계부</button>
+                </div>
+            </nav>
         </header>
 
         <main id="content-container">

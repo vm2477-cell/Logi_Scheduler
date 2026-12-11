@@ -45,6 +45,7 @@ export class CourseManager {
         const activeCourseIds = new Set(
             App.state.editableStops.map(s => s.courseId).filter(id => id !== null)
         );
+        filteredCourses.sort((a, b) => Number(activeCourseIds.has(b.id)) - Number(activeCourseIds.has(a.id)));
 
         if (filteredCourses.length === 0) {
             return '<p class="px-4 py-2 text-sm text-gray-500">일치하는 코스가 없습니다.</p>';

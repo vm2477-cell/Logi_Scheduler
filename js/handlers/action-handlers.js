@@ -303,6 +303,12 @@ export const ActionHandlers = {
             App.state.selectedStopsForGrouping.delete(stopId);
         }
         
+        if (App.state.selectedStopsForGrouping.size >= 2 && !App.state.showGroupModal) {
+            App.state.showGroupModal = true;
+            App.render();
+            return;
+        }
+
         // 모달이 열려있는 경우에는 모달만 업데이트
         if (App.state.showGroupModal) {
             App.updaters.updateModals();

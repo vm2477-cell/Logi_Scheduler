@@ -91,9 +91,9 @@ export class ScheduleView {
                     <span class="font-bold text-lg">${selectedCount}</span>개 경유지 선택됨
                 </p>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <button data-action="group-selected-stops" 
+                    <button data-action="open-group-modal" 
                             class="flex-1 sm:flex-none bg-indigo-500 text-white px-4 py-2 rounded text-sm hover:bg-indigo-600 transition-colors font-medium"
-                            title="선택된 경유지들을 하나의 그룹으로 묶습니다.">
+                            title="선택한 경유지의 그룹을 관리합니다.">
                         선택 묶기
                     </button>
                     <button data-action="ungroup-selected-stops"
