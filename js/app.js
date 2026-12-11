@@ -220,7 +220,9 @@ export const App = {
 
             // 기타 설정 로드
             if (this.services && this.services.storage) {
-                this.state.globalFontSize = this.services.storage.loadGlobalFontSize();
+                this.state.globalFontSize = this.services.storage.normalizeGlobalFontSize(
+                    this.services.storage.loadGlobalFontSize()
+                );
             }
             
             if (this.state.isSupabaseEnabled && this.state.supabaseUrl && this.state.supabaseAnonKey) {
@@ -642,7 +644,7 @@ export const App = {
     },
 
     maybeAutoCompleteSchedule() {
-        if (this.state.isCompleted || this.state.isEditingLocked) {
+        if (this.state.isCompleted || this.state.isEditingLocked || this.state.isEditingUnlocked) {
             return;
         }
 
@@ -1020,6 +1022,7 @@ export const App = {
             selectedCourseOrder: this.state.selectedCourseOrder,
             lastModified: new Date().toISOString(), // 마지막 수정 시간 추가
             isCompleted: this.state.isCompleted,
+            isEditingUnlocked: this.state.isEditingUnlocked,
             deviceId: this.state.deviceId || globalThis.__logisticsDeviceId,
             updatedAt: new Date().toISOString(),
             // _lastSavedEditableStopsSnapshot는 저장 시점에 업데이트되므로 여기에 포함하지 않습니다.
@@ -1148,6 +1151,7 @@ export const App = {
             this.state.courseCompletionStatus = dailySchedule.courseCompletionStatus || {};
             this.state.selectedCourseOrder = dailySchedule.selectedCourseOrder || [];
             this.state.isCompleted = isPastOrToday && (dailySchedule.isCompleted || false);
+            this.state.isEditingUnlocked = dailySchedule.isEditingUnlocked || false;
             this.state.departureTimesByCourse = dailySchedule.departureTimes || {};
         } else {
             // 새 스케줄 초기화
@@ -1157,6 +1161,7 @@ export const App = {
             this.state.courseCompletionStatus = {};
             this.state.selectedCourseOrder = [];
             this.state.isCompleted = false;
+            this.state.isEditingUnlocked = false;
         }
 
         // 로드된 스케줄의 스냅샷을 저장하여 변경 감지 기준점으로 사용
@@ -1179,7 +1184,9 @@ export const App = {
         const isPastOrToday = selected.getTime() <= today.getTime();
         // 미래 날짜는 절대로 완료 상태로 남겨두지 않는다. 이미 저장된 완료 플래그를 정리해 재잠금 방지.
         this.state.isCompleted = isPastOrToday ? this.state.isCompleted : false;
-        this.state.isEditingLocked = isPastOrToday && (selected.getTime() < today.getTime() || this.state.isCompleted);
+        this.state.isEditingLocked = isPastOrToday &&
+            !this.state.isEditingUnlocked &&
+            (selected.getTime() < today.getTime() || this.state.isCompleted);
 
         // 보정 모드 상태 복원
         this.state.activeCorrectionCourseId = null;
@@ -1329,7 +1336,6 @@ export const App = {
         if (!isSupabaseConfigured()) return;
 
         try {
-            const { SupabaseStorageService } = await import('./services/supabase-storage-service.js');
             this.supabaseStorage = new SupabaseStorageService();
             this.realtimeSubscriptions = [];
 
@@ -1525,8 +1531,8 @@ export const App = {
                     this.services.storage.saveGoogleMapsApiKey(settings.googleMapsApiKey);
                 }
                 if (settings.globalFontSize) {
-                    this.state.globalFontSize = settings.globalFontSize;
-                    this.services.storage.saveGlobalFontSize(settings.globalFontSize);
+                    this.state.globalFontSize = this.services.storage.normalizeGlobalFontSize(settings.globalFontSize);
+                    this.services.storage.saveGlobalFontSize(this.state.globalFontSize);
                 }
                 if (settings.isAutoSmsOnDepartureEnabled !== undefined) {
                     this.state.isAutoSmsOnDepartureEnabled = settings.isAutoSmsOnDepartureEnabled;

@@ -1,6 +1,7 @@
 // 로컬 스토리지 기반 데이터 서비스
 import { isSupabaseConfigured } from '../supabase.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+import { SupabaseStorageService } from './supabase-storage-service.js';
 
 export class StorageService {
     constructor(prefix = 'logistics_') {
@@ -47,7 +48,6 @@ export class StorageService {
         // Supabase 동기화가 활성화되어 있으면 Supabase에도 저장
         if (isSupabaseConfigured()) {
             try {
-                const { SupabaseStorageService } = await import('./supabase-storage-service.js');
                 const supabaseStorage = new SupabaseStorageService();
                 const result = await supabaseStorage[syncMethod](...args);
                 if (result === false) return false;
@@ -242,14 +242,9 @@ export class StorageService {
         this._saveDeviceScopedString('messageFontSize', size);
         // Supabase 동기화가 활성화되어 있으면 Supabase에도 저장
         if (isSupabaseConfigured()) {
-            try {
-                import('./supabase-storage-service.js').then(({ SupabaseStorageService }) => {
-                    const supabaseStorage = new SupabaseStorageService();
-                    supabaseStorage.updateAppSettings({ messageFontSize: parseInt(size, 10) });
-                });
-            } catch (error) {
-                console.error('Supabase messageFontSize 저장 실패:', error);
-            }
+            const supabaseStorage = new SupabaseStorageService();
+            supabaseStorage.updateAppSettings({ messageFontSize: parseInt(size, 10) })
+                .catch(error => console.error('Supabase messageFontSize 저장 실패:', error));
         }
     }
 
@@ -258,21 +253,27 @@ export class StorageService {
     }
 
     saveGlobalFontSize(size) {
-        this._saveDeviceScopedString('globalFontSize', size);
+        const normalizedSize = this.normalizeGlobalFontSize(size);
+        this._saveDeviceScopedString('globalFontSize', String(normalizedSize));
         if (isSupabaseConfigured()) {
-            try {
-                import('./supabase-storage-service.js').then(({ SupabaseStorageService }) => {
-                    const supabaseStorage = new SupabaseStorageService();
-                    supabaseStorage.updateAppSettings({ globalFontSize: size });
-                });
-            } catch (error) {
-                console.error('Supabase globalFontSize 저장 실패:', error);
-            }
+            const supabaseStorage = new SupabaseStorageService();
+            supabaseStorage.updateAppSettings({ globalFontSize: normalizedSize })
+                .catch(error => console.error('Supabase globalFontSize 저장 실패:', error));
         }
     }
 
     loadGlobalFontSize() {
-        return this._loadDeviceScopedString('globalFontSize', '100');
+        const storedSize = this._loadDeviceScopedString('globalFontSize', '100');
+        const normalizedSize = this.normalizeGlobalFontSize(storedSize);
+        if (String(normalizedSize) !== storedSize) {
+            this._saveDeviceScopedString('globalFontSize', String(normalizedSize));
+        }
+        return String(normalizedSize);
+    }
+
+    normalizeGlobalFontSize(size) {
+        const parsedSize = Number.parseInt(size, 10);
+        return Number.isFinite(parsedSize) ? Math.max(80, Math.min(200, parsedSize)) : 100;
     }
 
     getAlwaysSendSms() {

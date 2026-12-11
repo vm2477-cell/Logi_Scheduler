@@ -727,7 +727,8 @@ function updateModalCourseList() {
 }
 
 function handleGlobalFontSizeSlider(target) {
-    const newSize = parseInt(target.value, 10);
+    const newSize = App.services.storage.normalizeGlobalFontSize(target.value);
+    target.value = String(newSize);
     App.state.globalFontSize = newSize;
     document.documentElement.style.fontSize = `${newSize}%`;
 

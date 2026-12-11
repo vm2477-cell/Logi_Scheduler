@@ -24,6 +24,7 @@ export const AppState = {
     lastSaved: null,
     isEditingLocked: false,
     isCompleted: false,
+    isEditingUnlocked: false,
     departureTimesByCourse: {},
     
     // 메시지 관련

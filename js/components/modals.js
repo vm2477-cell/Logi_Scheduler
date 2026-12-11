@@ -52,7 +52,9 @@ export class Modals {
         return this.#createModal({
             show: App.state.showConfirmationModal,
             title: '주의',
-            body: '<p>읽기 전용 상태를 해제하면 스케줄이 변경될 수 있으며, 자동 저장 기능이 활성화됩니다. 계속하시겠습니까?</p>',
+            body: App.state.isCompleted
+                ? '<p>완료된 스케줄을 다시 수정하면 완료 상태와 코스별 완료 표시가 해제됩니다. 계속하시겠습니까?</p>'
+                : '<p>읽기 전용 상태를 해제하면 스케줄이 변경될 수 있으며, 자동 저장 기능이 활성화됩니다. 계속하시겠습니까?</p>',
             buttons: [
                 { class: 'bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-gray-200 px-4 py-2 rounded hover:bg-gray-400 dark:hover:bg-gray-500', text: '취소', action: 'close-all-modals' },
                 { class: 'bg-indigo-500 text-white px-4 py-2 rounded hover:bg-indigo-600', text: '확인', action: 'confirm-unlock-editing' }

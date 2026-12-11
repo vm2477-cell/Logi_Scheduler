@@ -7,6 +7,7 @@ import * as Supabase from '../supabase.js';
 import { App } from '../app.js';
 import { showNotification as _showNotification, AgencySelector, TimePicker, SystemTab } from '../components/index.js';
 import { versionManager } from '../utils/version-manager.js';
+import { SupabaseStorageService } from '../services/supabase-storage-service.js';
 
 const showNotification = (message, type = 'info', duration = 10000) => {
     _showNotification(message, type, duration);
@@ -435,7 +436,7 @@ export const ActionHandlers = {
 
     changeGlobalFontSize(e, target) {
         const amount = parseInt(target.dataset.amount);
-        const newSize = Math.max(50, Math.min(150, App.state.globalFontSize + amount));
+        const newSize = App.services.storage.normalizeGlobalFontSize(App.state.globalFontSize + amount);
         App.state.globalFontSize = newSize;
         App.services.storage.saveGlobalFontSize(newSize.toString());
         document.documentElement.style.fontSize = `${newSize}%`;
@@ -2122,7 +2123,6 @@ export const ActionHandlers = {
         App.showLoadingOverlay('클라우드 백업 중...');
         try {
             
-            const { SupabaseStorageService } = await import('../services/supabase-storage-service.js');
             const supabaseStorage = new SupabaseStorageService();
             
             // 활성 개정 확인
@@ -2313,7 +2313,6 @@ export const ActionHandlers = {
         App.showLoadingOverlay('클라우드에서 데이터 복원 중...');
         try {
 
-            const { SupabaseStorageService } = await import('../services/supabase-storage-service.js');
             const supabaseStorage = new SupabaseStorageService();
 
             // 활성 개정 확인
@@ -2907,6 +2906,7 @@ export const ActionHandlers = {
 
         App.state.isCompleted = true;
         App.state.isEditingLocked = true;
+        App.state.isEditingUnlocked = false;
         App.saveSchedule(); // 현재 상태 저장
         this.closeAllModals();
         showNotification('스케줄이 완료 처리되어 잠금 상태로 변경되었습니다.', 'success');
@@ -2932,6 +2932,7 @@ export const ActionHandlers = {
 
         // 1. Modify state
         App.state.isCompleted = false;
+        App.state.isEditingUnlocked = true;
 
         const courseIdsInSchedule = [...new Set(App.state.editableStops.map(s => s.courseId))];
         courseIdsInSchedule.forEach(courseId => {
@@ -3204,13 +3205,14 @@ export const ActionHandlers = {
 
     // 수정 잠금 해제 확인
     confirmUnlockEditing() {
-        if (App.state.isCompleted) {
-            this.closeAllModals();
-            showNotification('완료된 스케줄은 잠금 해제를 할 수 없습니다.', 'warning');
-            return;
-        }
-
+        const wasCompleted = App.state.isCompleted;
+        App.state.isCompleted = false;
         App.state.isEditingLocked = false;
+        App.state.isEditingUnlocked = true;
+        if (wasCompleted) {
+            App.state.courseCompletionStatus = {};
+        }
+        App.saveSchedule();
         this.closeAllModals();
         App.render();
         showNotification('스케줄 수정 잠금이 해제되었습니다. 이제 편집할 수 있습니다.', 'success');
@@ -3922,7 +3924,6 @@ export const ActionHandlers = {
         if (!Supabase.isSupabaseConfigured()) return;
 
         try {
-            const { SupabaseStorageService } = await import('../services/supabase-storage-service.js');
             const supabaseStorage = new SupabaseStorageService();
 
             // 활성 개정 확인
@@ -3957,7 +3958,6 @@ export const ActionHandlers = {
         const description = prompt('설명을 입력하세요 (선택사항):', '') || '';
 
         try {
-            const { SupabaseStorageService } = await import('../services/supabase-storage-service.js');
             const supabaseStorage = new SupabaseStorageService();
             
             const revision = await supabaseStorage.createRevision(name, description);
@@ -3975,7 +3975,6 @@ export const ActionHandlers = {
 
     async loadRevisions() {
         try {
-            const { SupabaseStorageService } = await import('../services/supabase-storage-service.js');
             const supabaseStorage = new SupabaseStorageService();
             
             const revisions = await supabaseStorage.loadRevisions();
@@ -4018,7 +4017,6 @@ export const ActionHandlers = {
         if (!revisionId) return;
 
         try {
-            const { SupabaseStorageService } = await import('../services/supabase-storage-service.js');
             const supabaseStorage = new SupabaseStorageService();
             
             const success = await supabaseStorage.setActiveRevision(revisionId);
@@ -4043,7 +4041,6 @@ export const ActionHandlers = {
         }
 
         try {
-            const { SupabaseStorageService } = await import('../services/supabase-storage-service.js');
             const supabaseStorage = new SupabaseStorageService();
             
             // SupabaseStorageService에 deleteRevision 메서드가 없으므로 직접 구현
@@ -4172,8 +4169,8 @@ export const ActionHandlers = {
 
     // 글로벌 폰트 크기 증가
     increaseGlobalFontSize() {
-        if (App.state.globalFontSize < 150) {
-            App.state.globalFontSize += 5;
+        if (App.state.globalFontSize < 200) {
+            App.state.globalFontSize = App.services.storage.normalizeGlobalFontSize(App.state.globalFontSize + 5);
             this.applyGlobalFontSize();
         }
     },
@@ -4188,7 +4185,8 @@ export const ActionHandlers = {
 
     // 글로벌 폰트 크기 적용
     applyGlobalFontSize() {
-        const newSize = App.state.globalFontSize;
+        const newSize = App.services.storage.normalizeGlobalFontSize(App.state.globalFontSize);
+        App.state.globalFontSize = newSize;
         document.documentElement.style.fontSize = `${newSize}%`;
 
         // 파일 분석 탭(iframe)에도 적용

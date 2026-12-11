@@ -6,7 +6,6 @@ export class ScheduleView {
     static render() {
         const isAllCoursesCompleted = this.checkAllCoursesCompleted();
         const isScheduleCompleted = App.state.isCompleted || isAllCoursesCompleted;
-        const isTerminallyCompleted = App.state.isCompleted && App.state.isEditingLocked;
 
         return `
             <div class="max-w-7xl mx-auto space-y-6">
@@ -119,10 +118,11 @@ export class ScheduleView {
     }
 
     static getActionButton(isScheduleCompleted) {
-        if (App.state.isCompleted && App.state.isEditingLocked) {
-            return `<span class="inline-flex items-center rounded bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 px-3 py-2 text-xs sm:text-sm font-semibold min-h-[44px]">
-                        완료된 스케줄
-                    </span>`;
+        if (App.state.isCompleted) {
+            return `<button data-action="unlock-editing"
+                            class="w-full sm:w-auto bg-yellow-500 text-white px-3 sm:px-4 py-2 sm:py-3 rounded text-xs sm:text-sm hover:bg-yellow-600 min-h-[44px] font-medium">
+                        완료 취소 후 수정
+                    </button>`;
         }
 
         if (isScheduleCompleted) {

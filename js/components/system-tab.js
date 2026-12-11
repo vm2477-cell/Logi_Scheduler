@@ -145,6 +145,7 @@ export class SystemTab {
     }
 
     static #renderFontSizeSettings() {
+        const fontSize = App.services.storage.normalizeGlobalFontSize(App.state.globalFontSize);
         return `
             <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg shadow-inner space-y-4">
                 <h3 class="text-lg font-bold">폰트 크기 조절</h3>
@@ -152,11 +153,11 @@ export class SystemTab {
                 
                 <div class="flex items-center space-x-4">
                     <button data-action="decrease-global-font-size" class="bg-gray-500 text-white px-4 py-2 rounded text-sm hover:bg-gray-600">-</button>
-                    <span id="global-font-size-display" class="text-lg font-bold">${App.state.globalFontSize}%</span>
+                    <span id="global-font-size-display" class="text-lg font-bold">${fontSize}%</span>
                     <button data-action="increase-global-font-size" class="bg-gray-500 text-white px-4 py-2 rounded text-sm hover:bg-gray-600">+</button>
                 </div>
                 
-                <input type="range" id="global-font-size-slider" min="80" max="150" value="${App.state.globalFontSize}" 
+                <input type="range" id="global-font-size-slider" min="80" max="200" value="${fontSize}" 
                        class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700">
             </div>
         `;
@@ -257,7 +258,7 @@ export class SystemTab {
     static updateGlobalFontSizeDisplay() {
         const display = document.getElementById('global-font-size-display');
         if (display) {
-            display.textContent = `${App.state.globalFontSize}%`;
+            display.textContent = `${App.services.storage.normalizeGlobalFontSize(App.state.globalFontSize)}%`;
         }
     }
 }

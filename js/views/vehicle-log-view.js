@@ -102,6 +102,59 @@ export class VehicleLogView {
             <div class="p-3 sm:p-4 md:p-6 bg-white dark:bg-gray-900 min-h-screen">
                 <h2 class="text-xl sm:text-2xl font-bold text-gray-800 dark:text-gray-100 mb-4 sm:mb-6">차계부</h2>
 
+                <!-- 정비 알림 섹션 -->
+                ${maintenanceAlerts.length > 0 ? `
+                    <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 mb-6">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-lg font-semibold text-yellow-800 dark:text-yellow-200">⚠️ 정비 알림</h3>
+                            <span class="text-sm text-yellow-600 dark:text-yellow-400">${maintenanceAlerts.length}개 항목 확인 필요</span>
+                        </div>
+                        <div class="space-y-3">
+                            ${maintenanceAlerts.map(alert => {
+                                const statusColors = {
+                                    urgent: 'bg-red-500',
+                                    warning: 'bg-yellow-500'
+                                };
+                                const statusText = {
+                                    urgent: '긴급',
+                                    warning: '주의'
+                                };
+                                const bgColor = statusColors[alert.overallStatus];
+                                return `
+                                    <div class="bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="font-medium text-gray-800 dark:text-gray-200">${alert.category}</span>
+                                            <span class="text-xs px-2 py-1 rounded-full text-white ${bgColor}">${statusText[alert.overallStatus]}</span>
+                                        </div>
+                                        ${alert.kmStatus !== 'none' ? `
+                                            <div class="mb-2">
+                                                <div class="flex justify-between text-xs text-gray-600 dark:text-gray-400 mb-1">
+                                                    <span>주행거리</span>
+                                                    <span>${alert.kmRemaining.toLocaleString()}km 남음</span>
+                                                </div>
+                                                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                                    <div class="${bgColor} h-2 rounded-full transition-all duration-300" style="width: ${alert.kmProgress}%"></div>
+                                                </div>
+                                            </div>
+                                        ` : ''}
+                                        ${alert.monthStatus !== 'none' ? `
+                                            <div>
+                                                <div class="flex justify-between text-xs text-gray-600 dark:text-gray-400 mb-1">
+                                                    <span>기간</span>
+                                                    <span>${alert.monthRemaining}개월 남음</span>
+                                                </div>
+                                                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                                    <div class="${bgColor} h-2 rounded-full transition-all duration-300" style="width: ${alert.monthProgress}%"></div>
+                                                </div>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+
                 <!-- 월 선택 필터 -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
                     <h3 class="text-base sm:text-lg font-semibold text-gray-700 dark:text-gray-200">주행 및 주유 기록 (${displayPeriod})</h3>
@@ -287,59 +340,6 @@ export class VehicleLogView {
                         </tbody>
                     </table>
                 </div>
-
-                <!-- 정비 알림 섹션 -->
-                ${maintenanceAlerts.length > 0 ? `
-                    <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 mb-6">
-                        <div class="flex justify-between items-center mb-3">
-                            <h3 class="text-lg font-semibold text-yellow-800 dark:text-yellow-200">⚠️ 정비 알림</h3>
-                            <span class="text-sm text-yellow-600 dark:text-yellow-400">${maintenanceAlerts.length}개 항목 확인 필요</span>
-                        </div>
-                        <div class="space-y-3">
-                            ${maintenanceAlerts.map(alert => {
-                                const statusColors = {
-                                    urgent: 'bg-red-500',
-                                    warning: 'bg-yellow-500'
-                                };
-                                const statusText = {
-                                    urgent: '긴급',
-                                    warning: '주의'
-                                };
-                                const bgColor = statusColors[alert.overallStatus];
-                                return `
-                                    <div class="bg-white dark:bg-gray-800 rounded-lg p-3 shadow-sm">
-                                        <div class="flex justify-between items-center mb-2">
-                                            <span class="font-medium text-gray-800 dark:text-gray-200">${alert.category}</span>
-                                            <span class="text-xs px-2 py-1 rounded-full text-white ${bgColor}">${statusText[alert.overallStatus]}</span>
-                                        </div>
-                                        ${alert.kmStatus !== 'none' ? `
-                                            <div class="mb-2">
-                                                <div class="flex justify-between text-xs text-gray-600 dark:text-gray-400 mb-1">
-                                                    <span>주행거리</span>
-                                                    <span>${alert.kmRemaining.toLocaleString()}km 남음</span>
-                                                </div>
-                                                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                                                    <div class="${bgColor} h-2 rounded-full transition-all duration-300" style="width: ${alert.kmProgress}%"></div>
-                                                </div>
-                                            </div>
-                                        ` : ''}
-                                        ${alert.monthStatus !== 'none' ? `
-                                            <div>
-                                                <div class="flex justify-between text-xs text-gray-600 dark:text-gray-400 mb-1">
-                                                    <span>기간</span>
-                                                    <span>${alert.monthRemaining}개월 남음</span>
-                                                </div>
-                                                <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                                                    <div class="${bgColor} h-2 rounded-full transition-all duration-300" style="width: ${alert.monthProgress}%"></div>
-                                                </div>
-                                            </div>
-                                        ` : ''}
-                                    </div>
-                                `;
-                            }).join('')}
-                        </div>
-                    </div>
-                ` : ''}
 
                 <!-- 정비 기록 섹션 -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0 mb-4 sm:mb-6">
