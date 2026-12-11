@@ -2512,7 +2512,7 @@ export const ActionHandlers = {
         const date = form.querySelector('#mileage-date').value;
         const valueStr = form.querySelector('#mileage-value').value;
         const fuelAmountStr = form.querySelector('#mileage-fuel-amount')?.value;
-        const fuelCostStr = form.querySelector('#mileage-fuel-cost')?.value;
+        const fuelPricePerLiterStr = form.querySelector('#mileage-fuel-price-per-liter')?.value;
 
         if (!date || !valueStr) {
             showNotification('날짜와 주행거리를 모두 입력하세요.', 'error');
@@ -2526,14 +2526,20 @@ export const ActionHandlers = {
         }
 
         const fuelAmount = (fuelAmountStr && fuelAmountStr.trim() !== '') ? parseFloat(fuelAmountStr) : null;
-        const fuelCost = (fuelCostStr && fuelCostStr.trim() !== '') ? parseInt(fuelCostStr, 10) : null;
+        const fuelPricePerLiter = (fuelPricePerLiterStr && fuelPricePerLiterStr.trim() !== '') ? parseInt(fuelPricePerLiterStr, 10) : null;
+        const normalizedFuelAmount = Number.isNaN(fuelAmount) ? null : fuelAmount;
+        const normalizedFuelPrice = Number.isNaN(fuelPricePerLiter) ? null : fuelPricePerLiter;
+        const fuelCost = normalizedFuelAmount !== null && normalizedFuelPrice !== null
+            ? Math.round(normalizedFuelAmount * normalizedFuelPrice)
+            : null;
 
         App.state.vehicleLog.mileage.push({
             id: Date.now(),
             date,
             value: value,
-            fuelAmount: isNaN(fuelAmount) ? null : fuelAmount,
-            fuelCost: isNaN(fuelCost) ? null : fuelCost
+            fuelAmount: normalizedFuelAmount,
+            fuelPricePerLiter: normalizedFuelPrice,
+            fuelCost
         });
         App.services.storage.saveVehicleLog(App.state.vehicleLog);
 
@@ -2578,14 +2584,27 @@ export const ActionHandlers = {
         const index = App.state.vehicleLog.mileage.findIndex(r => r.id === App.state.editingMileageId);
         if (index !== -1) {
             const fuelAmount = (data.fuelAmount && String(data.fuelAmount).trim() !== '') ? parseFloat(data.fuelAmount) : null;
-            const fuelCost = (data.fuelCost && String(data.fuelCost).trim() !== '') ? parseInt(data.fuelCost, 10) : null;
+            const fuelPriceWasEdited = Object.prototype.hasOwnProperty.call(data, 'fuelPricePerLiter');
+            const fuelPricePerLiter = (data.fuelPricePerLiter != null && String(data.fuelPricePerLiter).trim() !== '')
+                ? parseInt(data.fuelPricePerLiter, 10)
+                : null;
+            const normalizedFuelAmount = Number.isNaN(fuelAmount) ? null : fuelAmount;
+            const normalizedFuelPrice = Number.isNaN(fuelPricePerLiter) ? null : fuelPricePerLiter;
+            const fuelCost = fuelPriceWasEdited
+                ? (normalizedFuelAmount !== null && normalizedFuelPrice !== null
+                    ? Math.round(normalizedFuelAmount * normalizedFuelPrice)
+                    : null)
+                : App.state.vehicleLog.mileage[index].fuelCost ?? null;
 
             App.state.vehicleLog.mileage[index] = {
                 ...App.state.vehicleLog.mileage[index],
                 date: data.date,
                 value: value,
-                fuelAmount: isNaN(fuelAmount) ? null : fuelAmount,
-                fuelCost: isNaN(fuelCost) ? null : fuelCost
+                fuelAmount: normalizedFuelAmount,
+                fuelPricePerLiter: fuelPriceWasEdited
+                    ? normalizedFuelPrice
+                    : App.state.vehicleLog.mileage[index].fuelPricePerLiter ?? null,
+                fuelCost
             };
 
             App.services.storage.saveVehicleLog(App.state.vehicleLog);

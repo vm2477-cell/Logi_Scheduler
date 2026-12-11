@@ -1,3 +1,3 @@
-﻿export const APP_VERSION = '7.7.9';
+﻿export const APP_VERSION = '7.7.11';
 export const RELEASE_DATE = '2026-12-11';
-export const VERSION_DESCRIPTION = '휴차표 폴더 선택 기억 및 권한 재요청 개선';
+export const VERSION_DESCRIPTION = '차계부 알림 위치, 정비 임계값 및 메모 표시 개선';

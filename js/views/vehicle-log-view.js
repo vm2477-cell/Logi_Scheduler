@@ -242,6 +242,52 @@ export class VehicleLogView {
                     </div>
                 </div>
 
+                <!-- 주행 기록 추가 폼 -->
+                <div class="bg-gray-100 dark:bg-gray-800 p-3 sm:p-4 rounded-lg shadow-md mb-4 sm:mb-6">
+                    <h4 class="text-base sm:text-lg font-semibold text-gray-700 dark:text-gray-200 mb-3">주행 기록 추가</h4>
+                    <form data-action="add-mileage-record" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 items-end">
+                        <div class="sm:col-span-1">
+                            <label for="mileage-date" class="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">날짜</label>
+                            <input type="date" id="mileage-date" name="date" value="${Helpers.formatDate(new Date())}" class="mt-1 block w-full p-2 sm:p-3 border rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
+                        </div>
+                        <div class="sm:col-span-1">
+                            <label for="mileage-value" class="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">주행거리 (km)</label>
+                            <input type="number" id="mileage-value" name="value" placeholder="예: 123456" class="mt-1 block w-full p-2 sm:p-3 border rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
+                        </div>
+                        <div class="sm:col-span-1">
+                            <label for="mileage-fuel-amount" class="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">주유량 (L)</label>
+                            <input type="number" step="0.1" id="mileage-fuel-amount" name="fuelAmount" placeholder="예: 50.5" class="mt-1 block w-full p-2 sm:p-3 border rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
+                        </div>
+                        <div class="sm:col-span-1">
+                            <label for="mileage-fuel-price-per-liter" class="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">리터당 금액 (원/L)</label>
+                            <input type="number" min="0" step="1" id="mileage-fuel-price-per-liter" name="fuelPricePerLiter" placeholder="예: 1700" class="mt-1 block w-full p-2 sm:p-3 border rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
+                        </div>
+                        <div class="sm:col-span-1">
+                            <button type="submit" class="w-full bg-indigo-600 text-white p-2 sm:p-3 rounded-md hover:bg-indigo-700 text-sm sm:text-base min-h-[44px] font-medium">추가</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 주행 기록 목록 -->
+                <div class="overflow-x-auto mb-6 sm:mb-8 shadow-md rounded-lg">
+                    <table class="min-w-full bg-white dark:bg-gray-800 overflow-hidden">
+                        <thead>
+                            <tr>
+                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">날짜</th>
+                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">누적거리</th>
+                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">일주행</th>
+                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">주유량</th>
+                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">리터당 금액</th>
+                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">주유 합계</th>
+                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-center text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">관리</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${this.renderMileageRecords(currentMonthRecords)}
+                        </tbody>
+                    </table>
+                </div>
+
                 <!-- 정비 알림 섹션 -->
                 ${maintenanceAlerts.length > 0 ? `
                     <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4 mb-6">
@@ -253,13 +299,11 @@ export class VehicleLogView {
                             ${maintenanceAlerts.map(alert => {
                                 const statusColors = {
                                     urgent: 'bg-red-500',
-                                    warning: 'bg-yellow-500',
-                                    caution: 'bg-orange-500'
+                                    warning: 'bg-yellow-500'
                                 };
                                 const statusText = {
                                     urgent: '긴급',
-                                    warning: '주의',
-                                    caution: '예고'
+                                    warning: '주의'
                                 };
                                 const bgColor = statusColors[alert.overallStatus];
                                 return `
@@ -296,51 +340,6 @@ export class VehicleLogView {
                         </div>
                     </div>
                 ` : ''}
-
-                <!-- 주행 기록 추가 폼 -->
-                <div class="bg-gray-100 dark:bg-gray-800 p-3 sm:p-4 rounded-lg shadow-md mb-4 sm:mb-6">
-                    <h4 class="text-base sm:text-lg font-semibold text-gray-700 dark:text-gray-200 mb-3">주행 기록 추가</h4>
-                    <form data-action="add-mileage-record" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-3 items-end">
-                        <div class="sm:col-span-1">
-                            <label for="mileage-date" class="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">날짜</label>
-                            <input type="date" id="mileage-date" name="date" value="${Helpers.formatDate(new Date())}" class="mt-1 block w-full p-2 sm:p-3 border rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
-                        </div>
-                        <div class="sm:col-span-1">
-                            <label for="mileage-value" class="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">주행거리 (km)</label>
-                            <input type="number" id="mileage-value" name="value" placeholder="예: 123456" class="mt-1 block w-full p-2 sm:p-3 border rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
-                        </div>
-                        <div class="sm:col-span-1">
-                            <label for="mileage-fuel-amount" class="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">주유량 (L)</label>
-                            <input type="number" step="0.1" id="mileage-fuel-amount" name="fuelAmount" placeholder="예: 50.5" class="mt-1 block w-full p-2 sm:p-3 border rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
-                        </div>
-                        <div class="sm:col-span-1">
-                            <label for="mileage-fuel-cost" class="block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-300">주유금액 (원)</label>
-                            <input type="number" id="mileage-fuel-cost" name="fuelCost" placeholder="예: 80000" class="mt-1 block w-full p-2 sm:p-3 border rounded-md bg-white dark:bg-gray-700 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm sm:text-base">
-                        </div>
-                        <div class="sm:col-span-1">
-                            <button type="submit" class="w-full bg-indigo-600 text-white p-2 sm:p-3 rounded-md hover:bg-indigo-700 text-sm sm:text-base min-h-[44px] font-medium">추가</button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- 주행 기록 목록 -->
-                <div class="overflow-x-auto mb-6 sm:mb-8 shadow-md rounded-lg">
-                    <table class="min-w-full bg-white dark:bg-gray-800 overflow-hidden">
-                        <thead>
-                            <tr>
-                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">날짜</th>
-                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">누적거리</th>
-                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">일주행</th>
-                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">주유량</th>
-                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-right text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider whitespace-nowrap">주유금액</th>
-                                <th class="py-2 px-2 sm:px-4 bg-gray-100 dark:bg-gray-700 text-center text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase tracking-wider">관리</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${this.renderMileageRecords(currentMonthRecords)}
-                        </tbody>
-                    </table>
-                </div>
 
                 <!-- 정비 기록 섹션 -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0 mb-4 sm:mb-6">
@@ -476,13 +475,18 @@ export class VehicleLogView {
         records.sort((a, b) => new Date(b.date) - new Date(a.date));
 
         if (records.length === 0) {
-            return `<tr><td colspan="6" class="text-center py-4 text-gray-500 dark:text-gray-400">주행 기록이 없습니다.</td></tr>`;
+            return `<tr><td colspan="7" class="text-center py-4 text-gray-500 dark:text-gray-400">주행 기록이 없습니다.</td></tr>`;
         }
 
         return records.map(record => {
             const isEditing = App.state.editingMileageId === record.id;
             const displayRecord = isEditing ? App.state.editingMileageData : record;
             const dailyDistance = dailyDistanceMap.get(record.id) || 0;
+            const fuelPricePerLiter = displayRecord.fuelPricePerLiter ?? (
+                displayRecord.fuelAmount > 0 && displayRecord.fuelCost != null
+                    ? Math.round(displayRecord.fuelCost / displayRecord.fuelAmount)
+                    : null
+            );
 
             if (isEditing) {
                 return `
@@ -498,7 +502,10 @@ export class VehicleLogView {
                             <input type="number" step="0.1" name="fuelAmount" value="${displayRecord.fuelAmount || ''}" class="w-full bg-transparent border-0 p-0 text-xs sm:text-sm text-right">
                         </td>
                         <td class="py-2 px-2 sm:px-4 text-right">
-                            <input type="number" name="fuelCost" value="${displayRecord.fuelCost || ''}" class="w-full bg-transparent border-0 p-0 text-xs sm:text-sm text-right">
+                            <input type="number" min="0" step="1" name="fuelPricePerLiter" value="${fuelPricePerLiter ?? ''}" class="w-full bg-transparent border-0 p-0 text-xs sm:text-sm text-right">
+                        </td>
+                        <td class="py-2 px-2 sm:px-4 text-right text-xs sm:text-sm">
+                            ${displayRecord.fuelCost ? displayRecord.fuelCost.toLocaleString() : '-'}
                         </td>
                         <td class="py-2 px-2 sm:px-4 text-center whitespace-nowrap">
                             <button data-action="save-mileage-record" data-id="${record.id}" class="text-green-500 hover:text-green-700 mr-1 sm:mr-2 text-xs sm:text-sm">저장</button>
@@ -513,6 +520,7 @@ export class VehicleLogView {
                         <td class="py-2 px-2 sm:px-4 text-right text-xs sm:text-sm">${record.value.toLocaleString()}</td>
                         <td class="py-2 px-2 sm:px-4 text-right text-gray-600 dark:text-gray-300 text-xs sm:text-sm">${dailyDistance > 0 ? '+' + dailyDistance.toLocaleString() : '-'}</td>
                         <td class="py-2 px-2 sm:px-4 text-right text-xs sm:text-sm">${record.fuelAmount ? record.fuelAmount.toLocaleString() : '-'}</td>
+                        <td class="py-2 px-2 sm:px-4 text-right text-xs sm:text-sm">${fuelPricePerLiter != null ? fuelPricePerLiter.toLocaleString() : '-'}</td>
                         <td class="py-2 px-2 sm:px-4 text-right text-xs sm:text-sm">${record.fuelCost ? record.fuelCost.toLocaleString() : '-'}</td>
                         <td class="py-2 px-2 sm:px-4 text-center whitespace-nowrap">
                             <button data-action="start-edit-mileage-record" data-id="${record.id}" class="text-blue-500 hover:text-blue-700 mr-1 sm:mr-2 text-xs sm:text-sm">수정</button>
@@ -567,7 +575,7 @@ export class VehicleLogView {
                             <input type="number" name="mileage" value="${displayRecord.mileage || ''}" class="w-full bg-transparent border-0 p-0 text-xs sm:text-sm text-right">
                         </td>
                         <td class="py-2 px-2 sm:px-4">
-                            <textarea name="notes" rows="1" class="w-full bg-transparent border-0 p-0 text-xs sm:text-sm">${displayRecord.notes || ''}</textarea>
+                            <textarea name="notes" rows="3" class="w-full min-w-[160px] max-w-[320px] resize-y bg-transparent border-0 p-0 text-xs sm:text-sm">${displayRecord.notes || ''}</textarea>
                         </td>
                         <td class="py-2 px-2 sm:px-4 text-center whitespace-nowrap">
                             <button data-action="save-maintenance-record" data-id="${record.id}" class="text-green-500 hover:text-green-700 mr-1 sm:mr-2 text-xs sm:text-sm">저장</button>
@@ -582,7 +590,9 @@ export class VehicleLogView {
                         <td class="py-2 px-2 sm:px-4 text-xs sm:text-sm">${record.item}</td>
                         <td class="py-2 px-2 sm:px-4 text-right text-xs sm:text-sm">${record.cost ? record.cost.toLocaleString() : '-'}</td>
                         <td class="py-2 px-2 sm:px-4 text-right text-xs sm:text-sm">${record.mileage ? record.mileage.toLocaleString() : '-'}</td>
-                        <td class="py-2 px-2 sm:px-4 truncate max-w-[100px] sm:max-w-[150px] text-xs sm:text-sm">${record.notes || '-'}</td>
+                        <td class="py-2 px-2 sm:px-4 align-top text-xs sm:text-sm">
+                            <div class="min-w-[160px] max-w-[320px] whitespace-pre-wrap break-words">${record.notes || '-'}</div>
+                        </td>
                         <td class="py-2 px-2 sm:px-4 text-center whitespace-nowrap">
                             <button data-action="start-edit-maintenance-record" data-id="${record.id}" class="text-blue-500 hover:text-blue-700 mr-1 sm:mr-2 text-xs sm:text-sm">수정</button>
                             <button data-action="delete-maintenance" data-id="${record.id}" class="text-red-500 hover:text-red-700 text-xs sm:text-sm">삭제</button>

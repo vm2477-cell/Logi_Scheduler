@@ -44,8 +44,7 @@ export class Calculations {
                 kmRemaining = Math.max(kmInterval - kmSinceLast, 0);
 
                 if (kmProgress >= 100) kmStatus = 'urgent';
-                else if (kmProgress >= 80) kmStatus = 'warning';
-                else if (kmProgress >= 50) kmStatus = 'caution';
+                else if (kmProgress >= 85) kmStatus = 'warning';
                 else kmStatus = 'good';
             }
 
@@ -60,8 +59,7 @@ export class Calculations {
                 monthRemaining = Math.max(monthInterval - monthsSinceLast, 0);
 
                 if (monthProgress >= 100) monthStatus = 'urgent';
-                else if (monthProgress >= 80) monthStatus = 'warning';
-                else if (monthProgress >= 50) monthStatus = 'caution';
+                else if (monthProgress >= 85) monthStatus = 'warning';
                 else monthStatus = 'good';
             }
 

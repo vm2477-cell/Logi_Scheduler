@@ -810,6 +810,14 @@ function handleMaintenanceEditingInput(target) {
 function handleMileageEditingInput(target) {
     const property = target.name;
     if (property && App.state.editingMileageData) {
+        if (property === 'fuelAmount' &&
+            !Object.prototype.hasOwnProperty.call(App.state.editingMileageData, 'fuelPricePerLiter')) {
+            const previousAmount = Number(App.state.editingMileageData.fuelAmount);
+            const previousCost = Number(App.state.editingMileageData.fuelCost);
+            if (previousAmount > 0 && previousCost > 0) {
+                App.state.editingMileageData.fuelPricePerLiter = Math.round(previousCost / previousAmount);
+            }
+        }
         App.state.editingMileageData[property] = target.value;
     }
 }
