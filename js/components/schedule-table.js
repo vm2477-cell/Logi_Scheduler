@@ -134,9 +134,9 @@ export class ScheduleTable {
                                ${App.state.isEditingLocked ? 'readonly' : ''} placeholder="HH:MM" data-time-input="true" data-time-picker="true">
                         <button data-action="open-time-picker" 
                                 data-target="initialDeparture-${courseId}"
-                                class="bg-indigo-500 text-white px-2 py-2 rounded text-sm hover:bg-indigo-600 transition-colors ${App.state.isEditingLocked ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                class="flex min-h-[44px] min-w-[44px] items-center justify-center bg-transparent p-0 ${App.state.isEditingLocked ? 'opacity-50 cursor-not-allowed' : ''}" 
                                 ${App.state.isEditingLocked ? 'disabled' : ''} title="시간 선택">
-                            🕐
+                            <span class="flex h-[22px] w-[22px] items-center justify-center rounded bg-indigo-500 text-xs text-white">🕐</span>
                         </button>
                         <button data-action="set-departure-now" 
                                 data-course-id="${courseId}" 
@@ -296,8 +296,8 @@ export class ScheduleTable {
                                class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-1 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
                                data-property="${arrivalProperty}" data-stop-id="${stop.id}" value="${arrivalTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
                         <button data-action="open-time-picker" data-target="arrivalTime-${stop.id}"
-                                class="flex min-h-[44px] items-center justify-center rounded bg-indigo-500 px-1 py-1 text-xs text-white hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
-                                ${isRowDisabled ? 'disabled' : ''} title="\uC2DC\uAC04 \uC120\uD0DD" aria-label="\uB3C4\uCC29\uC2DC\uAC04 \uC120\uD0DD">\uD83D\uDD50</button>
+                                class="flex min-h-[44px] w-full items-center justify-center bg-transparent p-0 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
+                                ${isRowDisabled ? 'disabled' : ''} title="\uC2DC\uAC04 \uC120\uD0DD" aria-label="\uB3C4\uCC29\uC2DC\uAC04 \uC120\uD0DD"><span class="flex h-[22px] w-[30px] items-center justify-center rounded bg-indigo-500 text-xs text-white">\uD83D\uDD50</span></button>
                     </div>
                     ${arrivalWarning}
                 </div>
@@ -316,8 +316,8 @@ export class ScheduleTable {
                                class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-1 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
                                data-property="${departureProperty}" data-stop-id="${stop.id}" value="${departureTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
                         <button data-action="open-time-picker" data-target="departureTime-${stop.id}"
-                                class="flex min-h-[44px] items-center justify-center rounded bg-indigo-500 px-1 py-1 text-xs text-white hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
-                                ${isRowDisabled ? 'disabled' : ''} title="\uC2DC\uAC04 \uC120\uD0DD" aria-label="\uCD9C\uBC1C\uC2DC\uAC04 \uC120\uD0DD">\uD83D\uDD50</button>
+                                class="flex min-h-[44px] w-full items-center justify-center bg-transparent p-0 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
+                                ${isRowDisabled ? 'disabled' : ''} title="\uC2DC\uAC04 \uC120\uD0DD" aria-label="\uCD9C\uBC1C\uC2DC\uAC04 \uC120\uD0DD"><span class="flex h-[22px] w-[30px] items-center justify-center rounded bg-indigo-500 text-xs text-white">\uD83D\uDD50</span></button>
                     </div>
                 </div>
             </div>
@@ -350,34 +350,34 @@ export class ScheduleTable {
                 <!-- 수정 버튼 -->
                 <button data-action="open-agency-edit-modal" 
                         data-agency-id="${agency?.id}"
-                        class="flex-shrink-0 p-1 rounded-full text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 disabled:cursor-not-allowed disabled:text-gray-300 dark:disabled:text-gray-600" 
+                        class="flex-shrink-0 rounded-full p-[7px] text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 disabled:cursor-not-allowed disabled:text-gray-300 dark:disabled:text-gray-600" 
                         title="대리점 정보 수정"
                         ${!agency || isRowDisabled ? 'disabled' : ''}>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-[54px] w-[54px] pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg>
                 </button>
                 
                 <!-- 메모 버튼 -->
                 <button data-action="show-memo" 
-                        class="flex-shrink-0 p-1 rounded-full ${hasMemo ? 'text-yellow-500 dark:text-yellow-400 hover:text-yellow-600 dark:hover:text-yellow-300' : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'}" 
+                        class="flex-shrink-0 rounded-full p-[7px] ${hasMemo ? 'text-yellow-500 dark:text-yellow-400 hover:text-yellow-600 dark:hover:text-yellow-300' : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'}" 
                         title="${hasMemo ? '메모 보기/수정' : '메모 추가'}" 
                         ${!agency ? 'disabled' : ''}>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" /><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" /></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-[54px] w-[54px] pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" /><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" /></svg>
                 </button>
 
                 <!-- 전화 버튼 -->
                 <button data-action="make-call" 
-                        class="flex-shrink-0 p-1 rounded-full disabled:cursor-not-allowed disabled:text-gray-300 disabled:dark:text-gray-600 ${hasPhone ? 'text-green-500 hover:text-green-600 dark:text-green-400 dark:hover:text-green-500' : 'text-gray-400 dark:text-gray-500'}" 
+                        class="flex-shrink-0 rounded-full p-[7px] disabled:cursor-not-allowed disabled:text-gray-300 disabled:dark:text-gray-600 ${hasPhone ? 'text-green-500 hover:text-green-600 dark:text-green-400 dark:hover:text-green-500' : 'text-gray-400 dark:text-gray-500'}" 
                         title="전화걸기" 
                         ${!hasPhone ? 'disabled' : ''}>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" /></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-[54px] w-[54px] pointer-events-none" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" /></svg>
                 </button>
 
                 <!-- 문자 버튼 -->
                 <button data-action="send-agency-sms" 
-                        class="flex-shrink-0 p-1 rounded-full disabled:cursor-not-allowed disabled:text-gray-300 disabled:dark:text-gray-600 ${hasPhone ? 'text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500' : 'text-gray-400 dark:text-gray-500'}" 
+                        class="flex-shrink-0 rounded-full p-[7px] disabled:cursor-not-allowed disabled:text-gray-300 disabled:dark:text-gray-600 ${hasPhone ? 'text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-500' : 'text-gray-400 dark:text-gray-500'}" 
                         title="문자 보내기" 
                         ${!hasPhone ? 'disabled' : ''}>
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-[54px] w-[54px] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>
                 </button>
 
                 <!-- 길안내 버튼 -->
@@ -430,7 +430,7 @@ export class ScheduleTable {
             <button data-action="remove-stop" 
                     class="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300" 
                     aria-label="${stop.agency?.name || '경유지'} 삭제">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 pointer-events-none" viewBox="0 0 20 20" fill="currentColor">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-[68px] w-[68px] pointer-events-none" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.728-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" />
                 </svg>
             </button>

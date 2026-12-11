@@ -26,12 +26,12 @@ export class AgencySelector {
         const palletSlipIssued = agency.palletSlipIssued === true || agency.palletSlipIssued === 'true' || agency.palletSlipIssued === 'on';
 
         return `
-            <span class="block text-3xl leading-tight font-medium sm:text-sm">${agency.name}</span>
-            <span class="block text-2xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uD558\uCC28\uBC29\uBC95: ${palletMethod} \u00B7 \uD558\uCC28\uC2DC \uBB38\uC704\uCE58: ${unloadingDoor}</span>
-            <span class="block text-2xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uD30C\uB808\uD2B8 \uC774\uB3D9\uC804\uD45C: ${palletSlipIssued ? '\uBC1C\uD589' : '\uBBF8\uBC1C\uD589'}</span>
-            <span class="block text-2xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uB0A9\uD488 \uBD88\uAC00\uC2DC\uAC04: ${agency.unavailableTimes || '-'}</span>
+            <span class="block text-2xl leading-tight font-medium sm:text-sm">${agency.name}</span>
+            <span class="block text-xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uD558\uCC28\uBC29\uBC95: ${palletMethod} \u00B7 \uD558\uCC28\uC2DC \uBB38\uC704\uCE58: ${unloadingDoor}</span>
+            <span class="block text-xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uD30C\uB808\uD2B8 \uC774\uB3D9\uC804\uD45C: ${palletSlipIssued ? '\uBC1C\uD589' : '\uBBF8\uBC1C\uD589'}</span>
+            <span class="block text-xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uB0A9\uD488 \uBD88\uAC00\uC2DC\uAC04: ${agency.unavailableTimes || '-'}</span>
             ${agency.memo ? `
-                <span class="block whitespace-pre-wrap text-2xl leading-tight text-gray-500 dark:text-gray-400 sm:text-xs">${agency.memo}</span>
+                <span class="block whitespace-pre-wrap text-xl leading-tight text-gray-500 dark:text-gray-400 sm:text-xs">${agency.memo}</span>
             ` : ''}
         `;
     }
