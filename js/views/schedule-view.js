@@ -78,14 +78,6 @@ export class ScheduleView {
                         ${actionButton}
                     </div>
                 </div>
-                
-                <!-- 하단 바: 도구 버튼들 -->
-                <div class="flex flex-wrap items-center gap-2 p-3 bg-gray-50 dark:bg-gray-900/50 rounded-b-lg">
-                    <button data-action="auto-resize-columns" 
-                            class="bg-teal-500 text-white px-4 py-2 rounded text-sm hover:bg-teal-600 font-medium transition-colors">
-                        너비 자동조절
-                    </button>
-                </div>
             </div>
         `;
     }

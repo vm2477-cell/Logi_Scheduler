@@ -327,6 +327,15 @@ export class AgenciesTab {
                            value="${App.state.agencyCourseSearchQuery}" 
                            class="w-full text-sm p-1.5 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 focus:ring-indigo-500 focus:border-indigo-500">
                 </div>
+                <div class="p-2 border-b border-gray-200 dark:border-gray-500">
+                    <p class="mb-1 text-xs font-semibold text-gray-600 dark:text-gray-300">
+                        현재 소속 코스 (${this.#getSelectedAgencyCourses().length})
+                    </p>
+                    <div id="agency-current-course-list" class="grid grid-cols-2 gap-x-4 gap-y-2">
+                        ${this.#renderSelectedCourseSelectorList()}
+                    </div>
+                </div>
+                <p class="px-2 pt-2 text-xs font-semibold text-gray-600 dark:text-gray-300">전체 코스</p>
                 <div id="agency-course-selector-list" class="p-2 grid grid-cols-2 gap-x-4 gap-y-2 max-h-48 overflow-y-auto">
                     ${this.#renderCourseSelectorList()}
                 </div>
@@ -336,25 +345,46 @@ export class AgenciesTab {
 
     static #renderCourseSelectorList() {
         const query = App.state.agencyCourseSearchQuery;
+        const selectedIds = new Set(this.#getSelectedAgencyCourses().map(course => Number(course.id)));
         const filteredCourses = App.state.courses
-            .filter(c => App.utils.matchText(c.name, query))
+            .filter(c => !selectedIds.has(Number(c.id)) && App.utils.matchText(c.name, query))
             .sort((a, b) => a.name.localeCompare(b.name, 'ko-KR'));
-        const currentAgencyCourseIds = App.state.editingAgencyData?.courseIds || [];
 
         if (filteredCourses.length === 0) {
             return App.state.courses.length === 0 ? 
                 '<span class="text-xs text-gray-500 p-1 block col-span-2">등록된 코스 없음</span>' : 
-                '<span class="text-xs text-gray-500 p-1 block col-span-2">검색 결과 없음</span>';
+                `<span class="text-xs text-gray-500 p-1 block col-span-2">${query ? '검색 결과 없음' : '추가할 코스 없음'}</span>`;
         }
 
-        return filteredCourses.map(c => `
+        return filteredCourses.map(course => this.#renderCourseOption(course)).join('');
+    }
+
+    static #getSelectedAgencyCourses() {
+        const selectedIds = new Set((App.state.editingAgencyData?.courseIds || []).map(Number));
+        return App.state.courses
+            .filter(course => selectedIds.has(Number(course.id)))
+            .sort((a, b) => a.name.localeCompare(b.name, 'ko-KR'));
+    }
+
+    static #renderSelectedCourseSelectorList() {
+        const selectedCourses = this.#getSelectedAgencyCourses();
+        if (selectedCourses.length === 0) {
+            return '<span class="text-xs text-gray-500 p-1 block col-span-2">소속된 코스가 없습니다.</span>';
+        }
+        return selectedCourses.map(course => this.#renderCourseOption(course)).join('');
+    }
+
+    static #renderCourseOption(course) {
+        const isSelected = (App.state.editingAgencyData?.courseIds || [])
+            .some(id => Number(id) === Number(course.id));
+        return `
             <label class="flex items-center space-x-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-500 rounded px-1 py-1 cursor-pointer">
-                <input type="checkbox" name="courseIds" value="${c.id}" 
-                       ${currentAgencyCourseIds.includes(c.id) ? 'checked' : ''} 
+                <input type="checkbox" name="courseIds" value="${course.id}" 
+                       ${isSelected ? 'checked' : ''} 
                        class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600">
-                <span>${c.name}</span>
+                <span>${course.name}</span>
             </label>
-        `).join('');
+        `;
     }
 
     static #getFilteredAndSortedAgencies() {
@@ -449,17 +479,36 @@ export class AgenciesTab {
 
     static updateCourseSelectorList(inputElement) {
         if (!inputElement) {
-            // If no element is provided, fall back to updating both as a failsafe,
-            // though this is not ideal due to duplicate IDs.
-            const allLists = document.querySelectorAll('#agency-course-selector-list');
-            allLists.forEach(list => {
-                list.innerHTML = this.#renderCourseSelectorList();
+            const editingRows = document.querySelectorAll('[data-editing-row="true"]');
+            editingRows.forEach(editingRow => {
+                const selectedListContainer = editingRow.querySelector('#agency-current-course-list');
+                if (selectedListContainer) {
+                    selectedListContainer.innerHTML = this.#renderSelectedCourseSelectorList();
+                    const selectedCount = selectedListContainer.parentElement?.querySelector('p');
+                    if (selectedCount) {
+                        selectedCount.textContent = `현재 소속 코스 (${this.#getSelectedAgencyCourses().length})`;
+                    }
+                }
+
+                const listContainer = editingRow.querySelector('#agency-course-selector-list');
+                if (listContainer) {
+                    listContainer.innerHTML = this.#renderCourseSelectorList();
+                }
             });
             return;
         }
 
         const editingRow = inputElement.closest('[data-editing-row="true"]');
         if (!editingRow) return;
+
+        const selectedListContainer = editingRow.querySelector('#agency-current-course-list');
+        if (selectedListContainer) {
+            selectedListContainer.innerHTML = this.#renderSelectedCourseSelectorList();
+            const selectedCount = selectedListContainer.parentElement?.querySelector('p');
+            if (selectedCount) {
+                selectedCount.textContent = `현재 소속 코스 (${this.#getSelectedAgencyCourses().length})`;
+            }
+        }
 
         const listContainer = editingRow.querySelector('#agency-course-selector-list');
         if (listContainer) {

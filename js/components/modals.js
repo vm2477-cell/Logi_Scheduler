@@ -142,28 +142,8 @@ export class Modals {
                     <input type="text" id="edit-agency-course-search" placeholder="코스 검색 (초성 가능)..." 
                            value="${App.state.agencyEditModalSearchQuery || ''}"
                            class="mb-2 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    <div id="edit-agency-courses" class="mt-1 max-h-48 overflow-y-auto rounded-md border border-gray-300 dark:border-gray-600 p-2 space-y-3 bg-white dark:bg-gray-700">
-                        ${[...App.state.courses]
-                            .filter(c => App.utils.matchText(c.name, App.state.agencyEditModalSearchQuery))
-                            .sort((a, b) => a.name.localeCompare(b.name, 'ko-KR'))
-                            .map(course => {
-                                const isSelected = (agency.courseIds || []).includes(course.id);
-                                const priority = agency.coursePriorities ? agency.coursePriorities[course.id] : '';
-                                return `
-                                    <div class="flex items-center space-x-2 p-2 bg-gray-50 dark:bg-gray-800 rounded">
-                                        <input type="checkbox" name="courseIds" value="${course.id}" 
-                                               ${isSelected ? 'checked' : ''}
-                                               class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-500">
-                                        <span class="text-sm flex-1">${course.name}</span>
-                                        <input type="number" 
-                                               name="coursePriority-${course.id}"
-                                               placeholder="우선순위"
-                                               value="${priority || ''}"
-                                               ${!isSelected ? 'disabled' : ''}
-                                               class="w-16 px-2 py-1 text-xs border border-gray-300 dark:border-gray-500 rounded bg-white dark:bg-gray-700 dark:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed">
-                                    </div>
-                                `;
-                            }).join('')}
+                    <div id="edit-agency-courses" class="mt-1 rounded-md border border-gray-300 dark:border-gray-600 p-2 space-y-3 bg-white dark:bg-gray-700">
+                        ${this.#renderAgencyCourseSelectorContent()}
                     </div>
                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">각 코스별로 대리점의 우선순위를 입력하세요. (작은 숫자가 먼저 방문)</p>
                 </div>
@@ -180,6 +160,69 @@ export class Modals {
                 { class: 'bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600', text: '저장', action: 'save-agency-changes' }
             ]
         });
+    }
+
+    static #renderAgencyCourseSelectorContent() {
+        const agency = App.state.agencyToEdit;
+        if (!agency) return '';
+
+        const selectedIds = new Set((agency.courseIds || []).map(Number));
+        const selectedCourses = App.state.courses
+            .filter(course => selectedIds.has(Number(course.id)))
+            .sort((a, b) => a.name.localeCompare(b.name, 'ko-KR'));
+        const availableCourses = App.state.courses
+            .filter(course =>
+                !selectedIds.has(Number(course.id)) &&
+                App.utils.matchText(course.name, App.state.agencyEditModalSearchQuery)
+            )
+            .sort((a, b) => a.name.localeCompare(b.name, 'ko-KR'));
+
+        return `
+            <div>
+                <p class="mb-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
+                    현재 소속 코스 (${selectedCourses.length})
+                </p>
+                <div id="edit-agency-selected-courses" class="space-y-2">
+                    ${selectedCourses.length
+                        ? selectedCourses.map(course => this.#renderAgencyCourseOption(course, true)).join('')
+                        : '<p class="text-xs text-gray-500">소속된 코스가 없습니다.</p>'}
+                </div>
+            </div>
+            <div class="border-t border-gray-200 dark:border-gray-600 pt-2">
+                <p class="mb-2 text-xs font-semibold text-gray-600 dark:text-gray-300">전체 코스</p>
+                <div id="edit-agency-course-options" class="max-h-48 overflow-y-auto space-y-2">
+                    ${availableCourses.length
+                        ? availableCourses.map(course => this.#renderAgencyCourseOption(course, false)).join('')
+                        : `<p class="text-xs text-gray-500">${App.state.courses.length ? '검색 결과 없음' : '등록된 코스 없음'}</p>`}
+                </div>
+            </div>
+        `;
+    }
+
+    static #renderAgencyCourseOption(course, isSelected) {
+        const agency = App.state.agencyToEdit;
+        const priority = agency?.coursePriorities ? agency.coursePriorities[course.id] : '';
+        return `
+            <div class="flex items-center space-x-2 p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                <input type="checkbox" name="courseIds" value="${course.id}" 
+                       ${isSelected ? 'checked' : ''}
+                       class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-500">
+                <span class="text-sm flex-1">${course.name}</span>
+                <input type="number" 
+                       name="coursePriority-${course.id}"
+                       placeholder="우선순위"
+                       value="${priority || ''}"
+                       ${!isSelected ? 'disabled' : ''}
+                       class="w-16 px-2 py-1 text-xs border border-gray-300 dark:border-gray-500 rounded bg-white dark:bg-gray-700 dark:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed">
+            </div>
+        `;
+    }
+
+    static updateAgencyEditCourses() {
+        const coursesContainer = document.getElementById('edit-agency-courses');
+        if (coursesContainer) {
+            coursesContainer.innerHTML = this.#renderAgencyCourseSelectorContent();
+        }
     }
 
 

@@ -1078,6 +1078,7 @@ export const ActionHandlers = {
     addNewAgencyRow() {
         if (App.state.editingAgencyId !== null) return;
 
+        App.state.agencyCourseSearchQuery = '';
         App.state.editingAgencyId = 'new';
         App.state.editingAgencyData = {
             id: 'new',
@@ -1105,6 +1106,7 @@ export const ActionHandlers = {
         const agency = App.state.agencies.find(a => a.id === agencyId);
 
         if (agency) {
+            App.state.agencyCourseSearchQuery = '';
             App.state.editingAgencyId = agencyId;
             App.state.editingAgencyData = JSON.parse(JSON.stringify(agency)); // Deep copy
             App.state.editingAgencyData.lastSearchedAddress = agency.address;
@@ -3239,8 +3241,9 @@ export const ActionHandlers = {
         const checkedVisibleCourseIds = [...modal.querySelectorAll('#edit-agency-courses input[name="courseIds"]:checked')]
             .map(input => parseInt(input.value, 10))
             .filter(courseId => !isNaN(courseId));
+        const visibleCourseIdSet = new Set(visibleCourseIds);
         const existingHiddenCourseIds = (cleanedData.courseIds || [])
-            .filter(courseId => !visibleCourseIds.includes(courseId));
+            .filter(courseId => !visibleCourseIdSet.has(Number(courseId)));
         cleanedData.courseIds = [...new Set([
             ...existingHiddenCourseIds,
             ...checkedVisibleCourseIds

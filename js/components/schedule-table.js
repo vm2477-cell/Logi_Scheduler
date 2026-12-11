@@ -16,29 +16,25 @@ export class ScheduleTable {
         );
 
         const totals = Calculations.calculateTotals(stopsWithTimes, App.state.travelTimes);
-        const gridTemplateColumns = this.#getGridTemplateColumns();
 
         return `
             <div class="space-y-4">
                 ${this.#renderHeader(course)}
                 ${this.#renderControls(courseId)}
-                <div class="overflow-x-auto">
-                    ${this.#renderTableHeader(gridTemplateColumns)}
-                    <div class="schedule-rows space-y-4 md:space-y-0" data-course-id="${courseId}">
-                        ${this.#renderFactoryRow(gridTemplateColumns, course.id)}
+                <div class="schedule-rows space-y-2 sm:space-y-3" data-course-id="${courseId}">
+                        ${this.#renderFactoryRow(course.id)}
                         ${stopsWithTimes.length > 0 ? 
-                            stopsWithTimes.map((stop, index) => this.#renderStopRow(stop, index, gridTemplateColumns)).join('') : 
+                            stopsWithTimes.map(stop => this.#renderStopRow(stop)).join('') : 
                             this.#renderEmptyState()
                         }
-                    </div>
-                    ${this.#renderFactoryReturnRow(gridTemplateColumns, course.id)}
-                    ${this.#renderTotalsRow(totals, gridTemplateColumns)}
                 </div>
+                ${this.#renderFactoryReturnRow(course.id)}
+                ${this.#renderTotalsRow(totals)}
             </div>
         `;
     }
 
-    static #renderFactoryReturnRow(gridTemplateColumns, courseId) {
+    static #renderFactoryReturnRow(courseId) {
         const isCorrectionMode = App.state.activeCorrectionCourseId === courseId;
         const isGpsOn = App.state.isGpsAutoRecordEnabled;
         if (!isCorrectionMode) return '';
@@ -58,23 +54,18 @@ export class ScheduleTable {
         const arrivalTime = factoryRecordedTimes.arrival || '-';
 
         return `
-            <div class="text-sm border-t border-dashed border-gray-400 dark:border-gray-600 mt-4"></div>
-            <div class="text-sm bg-gray-100 dark:bg-gray-700/50 rounded-lg shadow-sm p-4 md:grid md:p-0 md:rounded-none md:shadow-none" 
-                 style="grid-template-columns: ${gridTemplateColumns};">
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center"></div>
-                <div class="md:p-2 md:border-r dark:border-r-gray-700 flex items-center space-x-2">
-                    <span class="font-bold pl-8">${App.calculations.ASAN_FACTORY.name} 복귀</span>
+            <div class="text-sm bg-gray-100 dark:bg-gray-700/50 rounded-xl border border-dashed border-gray-400 dark:border-gray-600 shadow-sm p-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">복귀지</p>
+                        <p class="font-bold text-gray-800 dark:text-gray-100">${App.calculations.ASAN_FACTORY.name}</p>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-end gap-3">
+                        <span class="text-gray-600 dark:text-gray-300">도착시간</span>
+                        <span class="font-bold ${arrivalTime !== '-' ? 'text-green-600 dark:text-green-400' : ''}">${arrivalTime}</span>
+                    </div>
                 </div>
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center">-</div>
-                <div class="mt-2 md:mt-0 md:p-2 md:border-r dark:border-r-gray-700 md:text-center font-bold">
-                    <span class="text-gray-600 dark:text-gray-300 md:hidden">도착: </span>
-                    <span class="${arrivalTime !== '-' ? 'text-green-600 dark:text-green-400' : ''}">${arrivalTime}</span>
-                </div>
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center">-</div>
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center">-</div>
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center">-</div>
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center">-</div>
-                <div class="mt-2 md:mt-0 md:p-2 text-center flex items-center justify-center space-x-2">
+                <div class="mt-3 flex items-center justify-end gap-2">
                     ${isCorrectionMode && !factoryRecordedTimes.arrival ? `
                         <button data-action="correction-arrive" 
                                 data-location-id="${factoryId}" 
@@ -90,11 +81,6 @@ export class ScheduleTable {
                 </div>
             </div>
         `;
-    }
-
-    static #getGridTemplateColumns() {
-        const { columnWidths } = App.state;
-        return `40px ${columnWidths.agency}px ${columnWidths.travelTime}px ${columnWidths.arrivalTime}px ${columnWidths.workTime}px ${columnWidths.departureTime}px ${columnWidths.actions}px`;
     }
 
     static #renderHeader(course) {
@@ -184,34 +170,7 @@ export class ScheduleTable {
         `;
     }
 
-    static #renderTableHeader(gridTemplateColumns) {
-        return `
-            <div class="hidden md:grid sticky top-0 bg-gray-100 dark:bg-gray-800 z-10 text-sm shadow-sm border-b border-gray-300 dark:border-gray-600" 
-                 style="grid-template-columns: ${gridTemplateColumns};">
-                <div class="px-3 py-3 border-r dark:border-r-gray-700 text-center font-semibold text-gray-600 dark:text-gray-400">
-                    선택
-                </div>
-                <div class="px-3 py-3 border-r dark:border-r-gray-700 relative">
-                    <span class="resize-handle" data-column="agency"></span>대리점/주소
-                </div>
-                <div class="px-3 py-3 border-r dark:border-r-gray-700 relative">
-                    <span class="resize-handle" data-column="travelTime"></span>이동시간
-                </div>
-                <div class="px-3 py-3 border-r dark:border-r-gray-700 relative">
-                    <span class="resize-handle" data-column="arrivalTime"></span>도착시간
-                </div>
-                <div class="px-3 py-3 border-r dark:border-r-gray-700 relative">
-                    <span class="resize-handle" data-column="workTime"></span>작업시간
-                </div>
-                <div class="px-3 py-3 border-r dark:border-r-gray-700 relative">
-                    <span class="resize-handle" data-column="departureTime"></span>출발시간
-                </div>
-                <div class="px-3 py-3">액션</div>
-            </div>
-        `;
-    }
-
-    static #renderFactoryRow(gridTemplateColumns, courseId) {
+    static #renderFactoryRow(courseId) {
         const isCorrectionMode = App.state.activeCorrectionCourseId === courseId;
         const isGpsOn = App.state.isGpsAutoRecordEnabled;
         const correctionState = isCorrectionMode ? App.state.correctionStatesByCourse[courseId] : null;
@@ -219,21 +178,19 @@ export class ScheduleTable {
         const factoryDepartureTime = isCorrectionMode ? (factoryRecordedTime || App.state.departureTimesByCourse[courseId] || '07:30') : (App.state.departureTimesByCourse[courseId] || '07:30');
 
         return `
-            <div class="text-sm border-b border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-700/50 rounded-lg shadow-sm p-4 md:grid md:p-0 md:rounded-none md:shadow-none" 
-                 style="grid-template-columns: ${gridTemplateColumns};">
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center"></div>
-                <div class="md:p-2 md:border-r dark:border-r-gray-700 flex items-center space-x-2">
-                    <span class="font-bold pl-8">${Calculations.ASAN_FACTORY.name}</span>
+            <div class="text-sm bg-gray-100 dark:bg-gray-700/50 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">출발지</p>
+                        <p class="font-bold text-gray-800 dark:text-gray-100">${Calculations.ASAN_FACTORY.name}</p>
+                    </div>
+                    <div class="flex items-center justify-between sm:justify-end gap-3">
+                        <span class="text-gray-600 dark:text-gray-300">출발시간</span>
+                        <span class="font-bold ${factoryRecordedTime ? 'text-blue-600 dark:text-blue-400' : ''}">${factoryDepartureTime}</span>
+                    </div>
                 </div>
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center">-</div>
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center">-</div>
-                <div class="hidden md:block md:p-2 md:border-r dark:border-r-gray-700 text-center">-</div>
-                <div class="mt-2 md:mt-0 md:p-2 md:border-r dark:border-r-gray-700 md:text-center font-bold">
-                    <span class="text-gray-600 dark:text-gray-300 md:hidden">출발: </span>
-                    <span class="${factoryRecordedTime ? 'text-blue-600 dark:text-blue-400' : ''}">${factoryDepartureTime}</span>
-                </div>
-                <div class="mt-2 md:mt-0 md:p-2 text-center">
-                    ${isCorrectionMode && !factoryRecordedTime ? `
+                ${isCorrectionMode && !factoryRecordedTime ? `
+                    <div class="mt-3 flex items-center justify-end gap-2">
                         <button data-action="correction-depart" 
                                 data-location-id="${Calculations.ASAN_FACTORY.id}" 
                                 data-course-id="${courseId}"
@@ -241,13 +198,13 @@ export class ScheduleTable {
                                 ${isGpsOn || !correctionState || correctionState.currentStep.type !== 'depart' || correctionState.currentStep.locationId !== Calculations.ASAN_FACTORY.id ? 'disabled' : ''}>
                             출발
                         </button>
-                    ` : ''}
-                </div>
+                    </div>
+                ` : ''}
             </div>
         `;
     }
 
-    static #renderStopRow(stop, index, gridTemplateColumns) {
+    static #renderStopRow(stop) {
         const agency = stop.agency;
         const isRowDisabled = App.state.isEditingLocked || App.state.activeCorrectionCourseId !== null;
         const rowColorClass = this.#getRowColorClass(agency);
@@ -255,40 +212,29 @@ export class ScheduleTable {
         const groupColor = stop.groupId ? this.#getGroupColor(stop.groupId) : null;
 
         return `
-            <div class="schedule-row group block rounded-lg shadow-md border md:border-b border-gray-200 dark:border-gray-700 md:shadow-none md:rounded-none md:grid text-xs relative select-none ${isSelectedForGrouping ? 'bg-indigo-50 dark:bg-indigo-900/30' : ''}" 
+            <div class="schedule-row group relative select-none rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow p-2 sm:p-4 text-sm ${rowColorClass} ${isSelectedForGrouping ? 'ring-2 ring-indigo-400 dark:ring-indigo-500' : ''}" 
                  data-stop-id="${stop.id}" 
                  data-group-id="${stop.groupId || ''}"
-                 draggable="${!isRowDisabled}" 
-                 style="grid-template-columns: ${gridTemplateColumns};">
+                 draggable="${!isRowDisabled}">
                 
-                ${groupColor ? `<div class="absolute left-0 top-0 bottom-0 w-1.5 z-10" style="background-color: ${groupColor};" title="그룹화된 경유지"></div>` : ''}
+                ${groupColor ? `<div class="absolute left-0 top-4 bottom-4 w-1.5 rounded-r z-10" style="background-color: ${groupColor};" title="그룹화된 경유지"></div>` : ''}
 
-                <!-- 그룹 선택 체크박스 (데스크톱) -->
-                <div class="hidden md:flex items-center justify-center px-0.5 py-0.5 border-r dark:border-r-gray-700 bg-white dark:bg-gray-800 ${isSelectedForGrouping ? 'bg-indigo-50 dark:bg-indigo-900/30' : ''}">
-                    <input type="checkbox" data-action="toggle-group-selection" data-stop-id="${stop.id}"
-                           class="h-3 w-3 rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-gray-900 ${isRowDisabled ? 'cursor-not-allowed opacity-50' : ''}"
-                           ${isSelectedForGrouping ? 'checked' : ''}
-                           ${isRowDisabled ? 'disabled' : ''}>
-                </div>
-
-                <!-- 대리점 셀 -->
-                <div class="px-0.5 py-0.5 md:border-r dark:md:border-gray-700 flex items-center space-x-0.5 relative rounded-t-lg md:rounded-none ${rowColorClass} overflow-hidden">
-                    <!-- 모바일용 체크박스 -->
-                    <div class="md:hidden mr-1 flex items-center flex-shrink-0 z-20">
+                <div class="flex items-start gap-2">
+                    <label class="mt-2 flex min-h-[44px] min-w-[32px] items-start justify-center pt-1">
                         <input type="checkbox" data-action="toggle-group-selection" data-stop-id="${stop.id}"
+                               aria-label="경유지 그룹 선택"
                                class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-indigo-600 focus:ring-indigo-500 bg-white dark:bg-gray-900 ${isRowDisabled ? 'cursor-not-allowed opacity-50' : ''}"
                                ${isSelectedForGrouping ? 'checked' : ''}
                                ${isRowDisabled ? 'disabled' : ''}>
+                    </label>
+                    <div class="min-w-0 flex-1">
+                        ${AgencySelector.render(stop)}
                     </div>
-                    ${AgencySelector.render(stop)}
                 </div>
 
-                <!-- 시간, 수량, 액션 버튼을 포함하는 컨테이너 -->
-                <div class="md:contents ${rowColorClass} rounded-b-lg md:rounded-none">
+                <div class="mt-2 sm:mt-3">
                     ${this.#renderTimeAndQuantityCells(stop)}
-                    
-                    <!-- 액션 버튼 영역 (데스크톱에서는 단일 셀) -->
-                    <div class="px-0.5 py-0.5 flex items-center md:border-r dark:md:border-gray-700">
+                    <div class="mt-2 border-t border-gray-200 dark:border-gray-700 pt-2 sm:mt-3 sm:pt-3">
                         ${this.#renderActionButtons(stop)}
                     </div>
                 </div>
@@ -297,15 +243,15 @@ export class ScheduleTable {
     }
 
     static #getRowColorClass(agency) {
-        if (!agency) return 'bg-white dark:bg-gray-800 md:hover:bg-gray-50 dark:md:hover:bg-gray-700/50';
+        if (!agency) return 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/50';
         
         switch (agency.type) {
             case '중장거리':
-                return 'bg-yellow-50 dark:bg-yellow-900/40 md:hover:bg-yellow-100 dark:md:hover:bg-yellow-800/50';
+                return 'bg-yellow-50 dark:bg-yellow-900/40 hover:bg-yellow-100 dark:hover:bg-yellow-800/50';
             case '초장거리':
-                return 'bg-red-50 dark:bg-red-900/40 md:hover:bg-red-100 dark:md:hover:bg-red-800/50';
+                return 'bg-red-50 dark:bg-red-900/40 hover:bg-red-100 dark:hover:bg-red-800/50';
             default:
-                return 'bg-white dark:bg-gray-800 md:hover:bg-gray-50 dark:md:hover:bg-gray-700/50';
+                return 'bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/50';
         }
     }
 
@@ -314,100 +260,58 @@ export class ScheduleTable {
         const correctionState = isCorrectionMode ? App.state.correctionStatesByCourse[stop.courseId] : null;
         const recordedTimes = isCorrectionMode && correctionState && stop.agencyId ? correctionState.recordedTimes[stop.agencyId] : null;
         const isRowDisabled = App.state.isEditingLocked;
-        
         const calculatedArrivalTime = Calculations.calculateTime(
             App.state.departureTimesByCourse[stop.courseId] || '07:30',
             stop.arrivalTimeInSeconds
         );
         const arrivalTime = isCorrectionMode ? (recordedTimes?.arrival || '') : (stop.manualArrivalTime || calculatedArrivalTime);
-
         const calculatedDepartureTime = Calculations.calculateTime(
             App.state.departureTimesByCourse[stop.courseId] || '07:30',
             stop.departureTimeInSeconds
         );
         const departureTime = isCorrectionMode ? (recordedTimes?.departure || '') : (stop.manualDepartureTime || calculatedDepartureTime);
-
         const travelTimeValue = stop.manualTravelTimeInMinutes ?? Math.round(stop.travelTimeInSeconds / 60);
-
         const arrivalWarning = this.#renderArrivalWarning(stop, arrivalTime);
-
-        // 보정 모드에서는 recordedTimes에 직접 저장하도록 속성 변경
         const arrivalProperty = isCorrectionMode ? 'correctionArrivalTime' : 'manualArrivalTime';
         const departureProperty = isCorrectionMode ? 'correctionDepartureTime' : 'manualDepartureTime';
 
         return `
-            <!-- 데이터 필드를 위한 Wrapper (모바일에서만 그리드, 데스크톱에선 컨텐츠) -->
-            <div class="p-3 grid grid-cols-2 gap-x-4 md:hidden">
-                
-                <!-- 왼쪽 열 -->
-                <div class="space-y-2">
-                    <div class="grid grid-cols-2 items-center">
-                        <label for="travelTime-${stop.id}-mobile" class="font-medium text-gray-500 dark:text-gray-400">이동시간(분):</label>
-                        <input id="travelTime-${stop.id}-mobile" type="number" 
-                               class="w-20 text-center stop-time-input p-1 rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 ${isRowDisabled ? 'cursor-not-allowed' : ''}" 
-                               data-property="manualTravelTimeInMinutes" value="${travelTimeValue}" min="0" ${isRowDisabled ? 'readonly' : ''}>
-                    </div>
-                    <div class="grid grid-cols-2 items-center">
-                        <span class="font-medium text-gray-500 dark:text-gray-400">작업시간:</span>
-                        <span data-value="workTime">${App.calculations.formatMinutes(stop.actualWorkTimeInSeconds)}</span>
+            <div class="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
+                <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/30 p-2 sm:p-3">
+                    <label for="travelTime-${stop.id}" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">\uC774\uB3D9\uC2DC\uAC04</label>
+                    <div class="flex items-center gap-2">
+                        <input id="travelTime-${stop.id}" type="number"
+                               class="stop-time-input w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-2 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
+                               data-property="manualTravelTimeInMinutes" data-stop-id="${stop.id}" value="${travelTimeValue}" min="0" max="300" ${isRowDisabled ? 'readonly' : ''} title="\uBD84 \uB2E8\uC704\uB85C \uC785\uB825 (\uCD5C\uB300 300\uBD84)">
+                        <span class="text-xs text-gray-500 dark:text-gray-400">\uBD84</span>
                     </div>
                 </div>
-
-                <!-- 오른쪽 열 -->
-                <div class="space-y-2">
-                    <div class="grid grid-cols-2 items-center">
-                        <label for="arrivalTime-${stop.id}-mobile" class="font-medium text-gray-500 dark:text-gray-400">도착시간:</label>
-                        <div class="flex items-center gap-1">
-                            <input id="arrivalTime-${stop.id}-mobile" type="text" 
-                                   class="w-20 text-center stop-time-input p-1 rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 ${isRowDisabled ? 'cursor-not-allowed' : ''}" 
-                                   data-property="${arrivalProperty}" data-stop-id="${stop.id}" value="${arrivalTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
-                            <button data-action="open-time-picker" 
-                                    data-target="arrivalTime-${stop.id}-mobile"
-                                    class="bg-indigo-500 text-white px-1 py-1 rounded text-xs hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}" 
-                                    ${isRowDisabled ? 'disabled' : ''} title="시간 선택">🕐</button>
-                        </div>
-                        ${arrivalWarning}
+                <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/30 p-2 sm:p-3">
+                    <label for="arrivalTime-${stop.id}" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">\uB3C4\uCC29\uC2DC\uAC04</label>
+                    <div class="flex items-center gap-1">
+                        <input id="arrivalTime-${stop.id}" type="text"
+                               class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-2 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
+                               data-property="${arrivalProperty}" data-stop-id="${stop.id}" value="${arrivalTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
+                        <button data-action="open-time-picker" data-target="arrivalTime-${stop.id}"
+                                class="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
+                                ${isRowDisabled ? 'disabled' : ''} title="\uC2DC\uAC04 \uC120\uD0DD" aria-label="\uB3C4\uCC29\uC2DC\uAC04 \uC120\uD0DD">\uD83D\uDD50</button>
                     </div>
-                    <div class="grid grid-cols-2 items-center">
-                        <label for="departureTime-${stop.id}-mobile" class="font-medium text-gray-500 dark:text-gray-400">출발시간:</label>
-                        <div class="flex items-center gap-1">
-                            <input id="departureTime-${stop.id}-mobile" type="text" 
-                                   class="w-20 text-center stop-time-input p-1 rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 ${isRowDisabled ? 'cursor-not-allowed' : ''}" 
-                                   data-property="${departureProperty}" data-stop-id="${stop.id}" value="${departureTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
-                            <button data-action="open-time-picker" 
-                                    data-target="departureTime-${stop.id}-mobile"
-                                    class="bg-indigo-500 text-white px-1 py-1 rounded text-xs hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}" 
-                                    ${isRowDisabled ? 'disabled' : ''} title="시간 선택">🕐</button>
-                        </div>
+                    ${arrivalWarning}
+                </div>
+                <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/30 p-2 sm:p-3">
+                    <span class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">\uC791\uC5C5\uC2DC\uAC04</span>
+                    <span data-value="workTime" class="font-medium">${App.calculations.formatMinutes(stop.actualWorkTimeInSeconds)}</span>
+                </div>
+                <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/30 p-2 sm:p-3">
+                    <label for="departureTime-${stop.id}" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">\uCD9C\uBC1C\uC2DC\uAC04</label>
+                    <div class="flex items-center gap-1">
+                        <input id="departureTime-${stop.id}" type="text"
+                               class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-2 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
+                               data-property="${departureProperty}" data-stop-id="${stop.id}" value="${departureTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
+                        <button data-action="open-time-picker" data-target="departureTime-${stop.id}"
+                                class="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
+                                ${isRowDisabled ? 'disabled' : ''} title="\uC2DC\uAC04 \uC120\uD0DD" aria-label="\uCD9C\uBC1C\uC2DC\uAC04 \uC120\uD0DD">\uD83D\uDD50</button>
                     </div>
-                </div>
-            </div>
-
-            <!-- 데스크톱용 숨겨진 셀들 -->
-            <div class="hidden md:px-0.5 md:py-0.5 md:border-r dark:md:border-gray-700 md:flex md:items-center md:justify-center">
-                <input type="number" class="w-12 text-center stop-time-input px-0.5 py-0.5 rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 ${isRowDisabled ? 'cursor-not-allowed' : ''}" 
-                       data-property="manualTravelTimeInMinutes" data-stop-id="${stop.id}" value="${travelTimeValue}" min="0" max="300" ${isRowDisabled ? 'readonly' : ''} title="분 단위로 입력 (최대 300분)" style="-webkit-appearance: none; -moz-appearance: textfield;">
-            </div>
-            <div class="hidden md:px-0.5 md:py-0.5 md:border-r dark:md:border-gray-700 md:flex md:items-center md:justify-center">
-                <div class="flex items-center gap-1">
-                    <input id="arrivalTime-${stop.id}-desktop" type="text" class="w-14 text-center stop-time-input px-0.5 py-0.5 rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 ${isRowDisabled ? 'cursor-not-allowed' : ''}" 
-                           data-property="${arrivalProperty}" data-stop-id="${stop.id}" value="${arrivalTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
-                    <button data-action="open-time-picker" 
-                            data-target="arrivalTime-${stop.id}-desktop"
-                            class="bg-indigo-500 text-white px-1 py-1 rounded text-xs hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}" 
-                            ${isRowDisabled ? 'disabled' : ''} title="시간 선택">🕐</button>
-                </div>
-                ${arrivalWarning}
-            </div>
-            <div class="hidden md:px-0.5 md:py-0.5 md:border-r dark:md:border-gray-700 md:flex md:items-center md:justify-center">${App.calculations.formatMinutes(stop.actualWorkTimeInSeconds)}</div>
-            <div class="hidden md:px-0.5 md:py-0.5 md:border-r dark:md:border-gray-700 md:flex md:items-center md:justify-center">
-                <div class="flex items-center gap-1">
-                    <input id="departureTime-${stop.id}-desktop" type="text" class="w-14 text-center stop-time-input px-0.5 py-0.5 rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 ${isRowDisabled ? 'cursor-not-allowed' : ''}" 
-                           data-property="${departureProperty}" data-stop-id="${stop.id}" value="${departureTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
-                    <button data-action="open-time-picker" 
-                            data-target="departureTime-${stop.id}-desktop"
-                            class="bg-indigo-500 text-white px-1 py-1 rounded text-xs hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}" 
-                            ${isRowDisabled ? 'disabled' : ''} title="시간 선택">🕐</button>
                 </div>
             </div>
         `;
@@ -435,7 +339,7 @@ export class ScheduleTable {
         const hasMemo = agency && agency.memo;
 
         return `
-            <div class="flex items-center justify-between w-full space-x-2">
+            <div class="flex flex-wrap items-center justify-start gap-2">
                 <!-- 수정 버튼 -->
                 <button data-action="open-agency-edit-modal" 
                         data-agency-id="${agency?.id}"
@@ -471,7 +375,7 @@ export class ScheduleTable {
 
                 <!-- 길안내 버튼 -->
                 <button data-action="get-directions" 
-                        class="flex-grow bg-blue-500 text-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed" 
+                        class="min-w-[5rem] flex-grow sm:flex-grow-0 bg-blue-500 text-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed" 
                         title="길안내" 
                         ${!hasAddress ? 'disabled' : ''}>
                     길안내
@@ -528,28 +432,26 @@ export class ScheduleTable {
 
     static #renderEmptyState() {
         return `
-            <div class="p-4 text-center text-gray-500 dark:text-gray-400 col-span-8">
+            <div class="rounded-xl border border-dashed border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 p-6 text-center text-gray-500 dark:text-gray-400">
                 경유지를 추가해주세요.
             </div>
         `;
     }
 
-    static #renderTotalsRow(totals, gridTemplateColumns) {
+    static #renderTotalsRow(totals) {
         return `
-            <div class="schedule-totals bg-gray-200 dark:bg-gray-700 font-bold mt-2 text-sm rounded-lg p-4 md:grid md:p-0 md:rounded-none" 
-                 style="grid-template-columns: ${gridTemplateColumns};">
-                <div class="hidden md:block p-2 border-r dark:border-r-gray-600 text-center"></div>
-                <div class="md:p-2 md:border-r dark:border-r-gray-600 md:text-right font-bold text-lg md:text-sm">총계:</div>
-                <div class="flex justify-between mt-2 md:mt-0 md:p-2 md:border-r dark:border-r-gray-600 md:text-center">
-                    <span class="md:hidden">총 이동시간:</span>
-                    <span data-total="travelTime">${App.calculations.formatHHMM(totals.totalTravelTime)}</span>
+            <div class="schedule-totals rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-700/50 p-4">
+                <h3 class="mb-3 text-sm font-bold text-gray-700 dark:text-gray-200">코스 합계</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="flex items-center justify-between rounded-lg bg-white/70 dark:bg-gray-800/70 p-3">
+                        <span class="text-sm text-gray-600 dark:text-gray-300">총 이동시간</span>
+                        <span data-total="travelTime" class="font-bold">${App.calculations.formatHHMM(totals.totalTravelTime)}</span>
+                    </div>
+                    <div class="flex items-center justify-between rounded-lg bg-white/70 dark:bg-gray-800/70 p-3">
+                        <span class="text-sm text-gray-600 dark:text-gray-300">총 작업시간</span>
+                        <span data-total="workTime" class="font-bold">${App.calculations.formatHHMM(totals.totalWorkTime)}</span>
+                    </div>
                 </div>
-                <div class="hidden md:block p-2 border-r dark:border-r-gray-600 text-center"></div>
-                <div class="flex justify-between md:p-2 md:border-r dark:border-r-gray-600 md:text-center">
-                    <span class="md:hidden">총 작업시간:</span>
-                    <span data-total="workTime">${App.calculations.formatHHMM(totals.totalWorkTime)}</span>
-                </div>
-                <div class="hidden md:block p-2 text-center"></div>
             </div>
         `;
     }

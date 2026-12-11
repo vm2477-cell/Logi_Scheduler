@@ -1,5 +1,5 @@
 import { App } from '../app.js';
-import { showNotification, AgenciesTab, CourseManager, AgencySelector, SystemTab, CoursesTab } from '../components/index.js';
+import { showNotification, AgenciesTab, CourseManager, AgencySelector, SystemTab, CoursesTab, Modals } from '../components/index.js';
 
 export function initEventHandlers() {
     const appContainer = document.getElementById('app');
@@ -619,6 +619,7 @@ function handleAgencyCourseSelection(target) {
         }
         
         App.state.editingAgencyData.courseIds = currentIds;
+        AgenciesTab.updateCourseSelectorList(target);
     }
 }
 
@@ -627,7 +628,9 @@ function handleModalAgencyCourseSelection(target) {
     const isChecked = target.checked;
     
     if (App.state.agencyToEdit) {
-        let currentIds = [...(App.state.agencyToEdit.courseIds || [])];
+        let currentIds = (App.state.agencyToEdit.courseIds || [])
+            .map(Number)
+            .filter(Number.isFinite);
         
         if (isChecked) {
             if (!currentIds.includes(courseId)) currentIds.push(courseId);
@@ -640,6 +643,7 @@ function handleModalAgencyCourseSelection(target) {
         }
         
         App.state.agencyToEdit.courseIds = currentIds;
+        Modals.updateAgencyEditCourses();
     }
 }
 
@@ -719,33 +723,7 @@ function handleModalCourseSearch(target) {
 }
 
 function updateModalCourseList() {
-    const coursesContainer = document.getElementById('edit-agency-courses');
-    if (!coursesContainer) return;
-
-    const agency = App.state.agencyToEdit; // 모달이 열릴 때 저장된 대리점 정보
-    if (!agency) return;
-
-    coursesContainer.innerHTML = [...App.state.courses]
-        .filter(c => App.utils.matchText(c.name, App.state.agencyEditModalSearchQuery))
-        .sort((a, b) => a.name.localeCompare(b.name, 'ko-KR'))
-        .map(course => {
-            const isSelected = (agency.courseIds || []).includes(course.id);
-            const priority = agency.coursePriorities ? agency.coursePriorities[course.id] : '';
-            return `
-                <div class="flex items-center space-x-2 p-2 bg-gray-50 dark:bg-gray-800 rounded">
-                    <input type="checkbox" name="courseIds" value="${course.id}"
-                           ${isSelected ? 'checked' : ''}
-                           class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-500">
-                    <span class="text-sm flex-1">${course.name}</span>
-                    <input type="number"
-                           name="coursePriority-${course.id}"
-                           placeholder="우선순위"
-                           value="${priority || ''}"
-                           ${!isSelected ? 'disabled' : ''}
-                           class="w-16 px-2 py-1 text-xs border border-gray-300 dark:border-gray-500 rounded bg-white dark:bg-gray-700 dark:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed">
-                </div>
-            `;
-        }).join('');
+    Modals.updateAgencyEditCourses();
 }
 
 function handleGlobalFontSizeSlider(target) {
