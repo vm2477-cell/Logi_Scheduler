@@ -1521,7 +1521,8 @@ export const ActionHandlers = {
             trigger: App.state.autoBackupTrigger,
             lastDate: App.state.lastAutoBackupDate
         });
-        showNotification(`자동 백업 시점이 '${target.nextElementSibling.textContent}'(으)로 설정되었습니다.`, 'info');
+        const selectedLabel = target.selectedOptions?.[0]?.textContent || target.value;
+        showNotification(`자동 백업 시점이 '${selectedLabel}'(으)로 설정되었습니다.`, 'info');
     },
 
     // Google Maps API 키 저장
@@ -2129,14 +2130,18 @@ export const ActionHandlers = {
                 if (revisions.length > 0) {
                     // 기존 개정이 있으면 가장 최신 개정을 활성화
                     const latestRevision = revisions[0]; // 이미 내림차순 정렬됨
-                    await supabaseStorage.setActiveRevision(latestRevision.id);
+                    if (!await supabaseStorage.setActiveRevision(latestRevision.id)) {
+                        throw new Error('기존 개정을 활성화하지 못했습니다.');
+                    }
                     activeRevision = latestRevision;
                     console.log('✅ 기존 개정을 활성화했습니다:', latestRevision.name);
                 } else {
                     // 기존 개정이 없으면 새 개정 생성
                     const revision = await supabaseStorage.createRevision('백업', '클라우드 백업');
                     if (revision) {
-                        await supabaseStorage.setActiveRevision(revision.id);
+                        if (!await supabaseStorage.setActiveRevision(revision.id)) {
+                            throw new Error('새 개정을 활성화하지 못했습니다.');
+                        }
                         activeRevision = revision;
                         console.log('✅ 새 백업 개정이 생성되었습니다:', revision.name);
                     } else {
@@ -2155,33 +2160,36 @@ export const ActionHandlers = {
                     const date = key.replace('schedule_', '');
                     const scheduleData = localStorage.getItem(key);
                     if (scheduleData) {
-                        const { error } = await supabaseStorage.saveSchedule(date, JSON.parse(scheduleData));
-                        if (!error) {
-                            savedCount++;
+                        const saved = await supabaseStorage.saveSchedule(date, JSON.parse(scheduleData));
+                        if (!saved) {
+                            throw new Error(`스케줄 저장 실패 (${date})`);
                         }
+                        savedCount++;
                     }
                 }
             }
 
             // 기타 데이터 (대리점, 코스, 기사 등)
             const agencies = App.services.storage.loadAgencies();
-            if (agencies && agencies.length > 0) {
-                await supabaseStorage.saveAgencies(agencies);
+            if (!await supabaseStorage.saveAgencies(agencies)) {
+                throw new Error('대리점 데이터 저장에 실패했습니다.');
             }
 
             const courses = App.services.storage.loadCourses();
-            if (courses && courses.length > 0) {
-                await supabaseStorage.saveCourses(courses);
+            if (!await supabaseStorage.saveCourses(courses)) {
+                throw new Error('코스 데이터 저장에 실패했습니다.');
             }
 
             const drivers = App.services.storage.loadDrivers();
-            if (drivers && drivers.length > 0) {
-                await supabaseStorage.saveDrivers(drivers);
+            if (!await supabaseStorage.saveDrivers(drivers)) {
+                throw new Error('배송기사 데이터 저장에 실패했습니다.');
             }
 
             const vehicleLog = App.services.storage.loadVehicleLog();
             if (vehicleLog) {
-                await supabaseStorage.saveVehicleLog(vehicleLog);
+                if (!await supabaseStorage.saveVehicleLog(vehicleLog)) {
+                    throw new Error('차계부 데이터 저장에 실패했습니다.');
+                }
             }
 
             // 설정 데이터 저장
@@ -2202,12 +2210,14 @@ export const ActionHandlers = {
                 alwaysSendSms: App.services.storage.getAlwaysSendSms(),
                 isGpsAutoRecordEnabled: App.state.isGpsAutoRecordEnabled
             };
-            await supabaseStorage.saveSettings('app_settings', settingsToSave);
+            if (!await supabaseStorage.saveSettings('app_settings', settingsToSave)) {
+                throw new Error('앱 설정 저장에 실패했습니다.');
+            }
 
             showNotification(`클라우드 백업 완료! (${savedCount}개 스케줄)`, 'success');
         } catch (error) {
             console.error('클라우드 백업 오류:', error);
-            showNotification('클라우드 백업 중 오류가 발생했습니다.', 'error');
+            showNotification(`클라우드 백업 실패: ${error.message || '저장 결과를 확인할 수 없습니다.'}`, 'error');
         } finally {
             App.hideLoadingOverlay();
         }
@@ -3720,11 +3730,19 @@ export const ActionHandlers = {
     },
 
     // 릴리즈 노트 보기
-    showReleaseNotes() {
-        // versionManager에서 가져온 릴리즈 노트를 사용
-        App.state.releaseNotes = versionManager.versionHistory; // This will be the full history
-        App.state.showReleaseNotesModal = true; 
-        App.render(); 
+    async showReleaseNotes() {
+        let releases = versionManager.releaseNotes;
+        if (!releases.length) {
+            const updateInfo = await versionManager.checkForUpdates();
+            releases = updateInfo.allReleases || [];
+        }
+        if (!releases.length) {
+            showNotification('릴리스 노트를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.', 'error');
+            return;
+        }
+        App.state.releaseNotes = releases;
+        App.state.showReleaseNotesModal = true;
+        App.render();
     },
 
     // 릴리즈 노트 닫기
@@ -3772,36 +3790,34 @@ export const ActionHandlers = {
     // --- Supabase 클라우드 동기화 관련 액션 ---
 
     saveSupabaseConfig() {
-        console.log('=== saveSupabaseConfig START ===');
         const url = document.getElementById('supabase-url')?.value.trim();
         const key = document.getElementById('supabase-anon-key')?.value.trim();
 
-        console.log('URL:', url);
-        console.log('Key:', key);
-        console.log('App.services:', App.services);
-        console.log('App.services.storage:', App.services?.storage);
-
         if (!url || !key) {
-            console.log('URL or Key is empty');
             showNotification('Supabase URL과 Anon Key를 모두 입력해주세요.', 'warning');
             return;
         }
 
+        const configChanged = url !== App.state.supabaseUrl || key !== App.state.supabaseAnonKey;
         App.state.supabaseUrl = url;
         App.state.supabaseAnonKey = key;
         
         if (App.services && App.services.storage && App.services.storage.saveSupabaseUrl && App.services.storage.saveSupabaseAnonKey) {
-            console.log('Saving to storage...');
             App.services.storage.saveSupabaseUrl(url);
             App.services.storage.saveSupabaseAnonKey(key);
-            showNotification('Supabase 설정이 저장되었습니다.', 'success');
-            console.log('=== saveSupabaseConfig SUCCESS ===');
         } else {
-            console.error('Storage service methods not available');
             showNotification('저장 실패: Storage service 오류', 'error');
             return;
         }
-        
+
+        if (configChanged) {
+            App.cleanupRealtimeSync();
+            showNotification('Supabase 설정이 저장되었습니다. 새 연결을 적용하기 위해 앱을 다시 불러옵니다.', 'success');
+            setTimeout(() => window.location.reload(), 800);
+            return;
+        }
+
+        showNotification('Supabase 설정이 저장되었습니다.', 'success');
         App.render();
     },
 
@@ -3816,18 +3832,22 @@ export const ActionHandlers = {
 
         showNotification('연결 테스트 중...', 'info');
 
-        const initialized = initSupabase(url, key);
-        if (!initialized || !isSupabaseConfigured()) {
-            showNotification('Supabase 초기화에 실패했습니다.', 'error');
-            return;
-        }
-
         try {
-            // 간단한 연결 테스트 (revisions 테이블 조회)
-            const supabaseClient = window.supabaseClient;
-            const { data, error } = await getSupabaseClient()
+            const supabaseLibrary = window.supabase;
+            if (typeof supabaseLibrary?.createClient !== 'function') {
+                throw new Error('Supabase 라이브러리를 불러오지 못했습니다.');
+            }
+            const testClient = supabaseLibrary.createClient(url, key, {
+                auth: {
+                    persistSession: false,
+                    autoRefreshToken: false,
+                    detectSessionInUrl: false,
+                    storageKey: `supabase-connection-test-${Date.now()}`
+                }
+            });
+            const { error } = await testClient
                 .from('revisions')
-                .select('count')
+                .select('id')
                 .limit(1);
 
             if (error) {

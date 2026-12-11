@@ -6,6 +6,7 @@ export class VersionManager {
         this.currentVersion = VERSION_CONFIG.CURRENT.version; // Initialized from config
         this.buildNumber = VERSION_CONFIG.CURRENT.buildNumber; // Initialized from config
         this.versionHistory = [];
+        this.releaseNotes = [];
         this.updateCheckInterval = null;
         this.updateCheckUrl = VERSION_CONFIG.UPDATE.updateUrl;
     }
@@ -49,6 +50,7 @@ export class VersionManager {
             if (!releaseNotes || !Array.isArray(releaseNotes) || releaseNotes.length === 0) {
                 return { hasUpdate: false, message: '릴리즈 정보를 찾을 수 없습니다.' };
             }
+            this.releaseNotes = releaseNotes;
             
             const latestRelease = releaseNotes[0];
             const latestVersion = latestRelease.version;

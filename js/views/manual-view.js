@@ -12,7 +12,7 @@ export class ManualView {
                     <ul class="list-disc list-inside space-y-1 text-blue-600 dark:text-blue-400">
                         <li><a href="#section-basic" class="hover:underline">기본 사용법</a></li>
                         <li><a href="#section-tracking" class="hover:underline">이동시간 기록 & GPS</a></li>
-                        <li><a href="#section-sms" class="hover:underline">자동 문자 발송</a></li>
+                        <li><a href="#section-sms" class="hover:underline">출발 문자 작성</a></li>
                         <li><a href="#section-management" class="hover:underline">대리점 및 코스 관리</a></li>
                         <li><a href="#section-drivers" class="hover:underline">배송기사 관리</a></li>
                         <li><a href="#section-vehicle" class="hover:underline">차계부 관리</a></li>
@@ -69,7 +69,7 @@ export class ManualView {
                                     <li><strong>최초 사용 시:</strong> 브라우저가 위치 정보 접근 권한을 요청합니다. '허용'을 선택해야 기능이 작동합니다.</li>
                                     <li><strong>작동 원리:</strong> 각 대리점의 좌표를 중심으로 설정된 반경에 진입하거나 이탈할 때 자동으로 '도착' 또는 '출발'이 기록됩니다.</li>
                                     <li><strong>주의:</strong> GPS 정확도에 따라 오차가 발생할 수 있습니다. GPS 신호가 약한 곳(지하 주차장 등)에서는 수동 버튼을 함께 사용하는 것을 권장합니다.</li>
-                                    <li><strong>화면 꺼짐 방지:</strong> GPS 기록 중에는 앱이 화면 꺼짐을 방지하여 기록이 중단되지 않도록 합니다.</li>
+                                    <li><strong>백그라운드 제한:</strong> 지원 브라우저에서는 화면 꺼짐 방지를 요청하지만, 화면을 끄거나 앱을 백그라운드로 보내면 브라우저·운영체제가 위치 추적을 중단할 수 있습니다. 기록 중에는 앱을 열어 두세요.</li>
                                 </ul>
                             </div>
                         </div>
@@ -86,9 +86,9 @@ export class ManualView {
 
                 <!-- 자동 문자 발송 -->
                 <section id="section-sms" class="bg-white dark:bg-gray-800 p-4 rounded-lg shadow space-y-3">
-                    <h3 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">3. 자동 문자 발송</h3>
+                    <h3 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">3. 출발 문자 작성</h3>
                     <div class="text-gray-700 dark:text-gray-300 space-y-2">
-                        <p>'설정 > 시스템'에서 '출발 시 자동 문자 발송'을 활성화하면, '이동시간 기록' 모드에서 '출발' 버튼을 누를 때 다음 목적지로 자동으로 출발 문자를 보냅니다. 메시지는 "OO점에서 XX시 XX분에 출발 하였습니다." 형식으로 발송됩니다.</p>
+                        <p>'설정 > 시스템'에서 '출발 시 문자 앱 열기'를 활성화하면, 이동시간 기록 중 출발을 기록할 때 다음 대리점으로 보낼 문자를 작성한 상태로 문자 앱을 엽니다. 실제 전송은 문자 앱에서 사용자가 확인하고 보내야 합니다.</p>
                     </div>
                 </section>
 
@@ -112,7 +112,7 @@ export class ManualView {
                             <strong>길안내 앱 설정:</strong> '설정 > 시스템'에서 카카오맵, 카카오내비, 네이버지도, TMAP, 아틀란 중 기본 앱을 설정할 수 있습니다.
                         </p>
                         <p>
-                            <strong>자동 길안내:</strong> '설정 > 시스템 > 자동화 설정'에서 GPS 자동 기록과 대리점 이탈 시 자동 길안내를 켜면, 출발이 감지될 때 다음 대리점으로 안내하고 마지막 대리점에서는 공장 복귀 길안내를 실행합니다. 자동 출발문자도 켜져 있으면 길안내 실행 후 문자앱을 엽니다.
+                            <strong>자동 길안내:</strong> '설정 > 시스템 > 자동화 설정'에서 GPS 자동 기록과 대리점 이탈 시 자동 길안내를 켜면, 출발이 감지될 때 다음 대리점으로 안내하고 마지막 대리점에서는 공장 복귀 길안내를 실행합니다. 출발 시 문자 앱 열기도 켜져 있으면 길안내 후 문자 앱을 엽니다. 실제 문자 전송은 사용자가 직접 확인해야 합니다.
                         </p>
                         <p>
                             <strong>코스 관리:</strong> 설정 탭 > 코스 관리에서 코스를 추가하거나 수정할 수 있습니다. 코스별로 대리점을 그룹화하여 관리할 수 있습니다.
@@ -203,11 +203,11 @@ export class ManualView {
                     <h3 class="text-xl font-bold text-indigo-600 dark:text-indigo-400">9. 데이터 백업 및 복원</h3>
                     <div class="text-gray-700 dark:text-gray-300 space-y-2">
                         <p>
-                            <strong>설정 탭 > 시스템</strong>에서 모든 데이터를 파일로 백업하거나 복원할 수 있습니다.
+                            <strong>설정 탭 > 시스템</strong>에서 데이터를 백업하거나 복원할 수 있습니다. 클라우드 동기화가 켜져 있고 로그인한 경우 클라우드에 저장하며, 그 외에는 JSON 파일을 사용합니다.
                         </p>
                         <ul class="list-disc list-inside text-sm ml-2 space-y-1">
-                            <li><strong>전체 데이터 백업:</strong> 현재 앱의 모든 설정, 스케줄, 차계부 데이터를 JSON 파일로 저장합니다.</li>
-                            <li><strong>자동 백업:</strong> 매일 앱 실행 시 또는 스케줄 완료 시 자동으로 백업하도록 설정할 수 있습니다.</li>
+                            <li><strong>데이터 백업:</strong> 현재 기기의 설정, 스케줄, 차계부 데이터를 클라우드 또는 JSON 파일로 저장합니다.</li>
+                            <li><strong>자동 백업:</strong> 시스템 탭에서 사용 여부와 시점(매일 앱을 열 때, 스케줄 완료 시, 스케줄 저장 후)을 설정합니다. 백업은 JSON 파일 다운로드이며, 브라우저가 자동 다운로드를 제한할 수 있습니다.</li>
                             <li><strong>데이터 복원:</strong> 백업된 JSON 파일을 선택하여 데이터를 복원할 수 있습니다.</li>
                         </ul>
                     </div>
@@ -222,7 +222,7 @@ export class ManualView {
                         </p>
                         <ul class="list-disc list-inside text-sm ml-2 space-y-1">
                             <li><strong>로그인:</strong> 이메일과 비밀번호로 로그인하여 클라우드 동기화를 시작합니다.</li>
-                            <li><strong>동기화:</strong> 네트워크 연결 상태에서 앱을 열거나 동기화할 때 클라우드 데이터를 불러오고 변경 내용을 저장합니다. 다른 기기에 반영되기까지 시간이 걸릴 수 있습니다.</li>
+                            <li><strong>동기화:</strong> 스케줄과 차계부는 실시간 구독으로 반영됩니다. 대리점·코스 등 기본 데이터는 앱 실행 및 약 5분 간격으로 동기화됩니다.</li>
                             <li><strong>공용 대리점·코스:</strong> 로그인한 사용자는 공용 카탈로그의 대리점과 코스를 사용할 수 있습니다. 새 항목은 공용으로 배포되지만, 수정 및 삭제(숨김)는 사용자별로 관리됩니다. 자세한 내용은 '대리점 및 코스 관리'를 참고하세요.</li>
                             <li><strong>개인 데이터:</strong> 스케줄과 사용자별 변경 사항은 공용 카탈로그와 별도로 관리됩니다. 공용 항목을 수정하거나 숨긴 내용은 다른 사용자에게 영향을 주지 않습니다.</li>
                             <li><strong>로그아웃:</strong> 로그아웃하면 로컬 데이터만 사용하게 됩니다.</li>

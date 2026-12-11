@@ -29,6 +29,23 @@ export class SystemTab {
                     <button data-action="backup-data" class="w-full bg-blue-500 text-white px-4 py-2 rounded text-sm hover:bg-blue-600">데이터 백업</button>
                     <button data-action="restore-data" class="w-full bg-green-500 text-white px-4 py-2 rounded text-sm hover:bg-green-600">데이터 복원</button>
                 </div>
+
+                <div class="border-t border-gray-200 dark:border-gray-700 pt-3 space-y-3">
+                    <h4 class="text-sm font-semibold">자동 백업</h4>
+                    <label class="flex items-center justify-between gap-3 text-sm">
+                        <span>자동 백업 사용</span>
+                        <input type="checkbox" data-action="toggle-auto-backup" ${App.state.isAutoBackupEnabled ? 'checked' : ''}>
+                    </label>
+                    <label for="auto-backup-trigger" class="block text-xs text-gray-600 dark:text-gray-400">자동 백업 시점</label>
+                    <select id="auto-backup-trigger" data-action="set-auto-backup-trigger"
+                            class="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 rounded-md p-2 text-sm"
+                            ${App.state.isAutoBackupEnabled ? '' : 'disabled'}>
+                        <option value="daily" ${App.state.autoBackupTrigger === 'daily' ? 'selected' : ''}>매일 앱을 열 때</option>
+                        <option value="onComplete" ${App.state.autoBackupTrigger === 'onComplete' ? 'selected' : ''}>스케줄 완료 시</option>
+                        <option value="onSave" ${App.state.autoBackupTrigger === 'onSave' ? 'selected' : ''}>스케줄 저장 후</option>
+                    </select>
+                    <p class="text-xs text-amber-700 dark:text-amber-300">자동 백업은 클라우드 보관이 아니라 JSON 파일 다운로드입니다. 브라우저 다운로드 설정에 따라 자동 저장이 제한될 수 있습니다.</p>
+                </div>
                 
                 ${isLoggedIn && isSupabaseEnabled ? `
                     <p class="text-xs text-gray-400 dark:text-gray-500 mt-2">※ 클라우드 동기화가 활성화되어 있습니다. 개정(revision) 관리 기능도 사용할 수 있습니다.</p>
@@ -41,7 +58,7 @@ export class SystemTab {
         return `
             <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg shadow-inner space-y-4">
                 <h3 class="text-lg font-bold">자동화 설정</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">GPS 자동 기록이 켜져 있으면 오늘 일정의 이동시간을 기록하고, 대리점 이탈 시 다음 동작을 자동화합니다.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">GPS 기록은 위치 권한과 HTTPS가 필요합니다. 브라우저나 운영체제가 앱을 백그라운드에서 중지하면 기록이 멈출 수 있으므로, 기록 중에는 앱을 열어 두세요.</p>
 
                 <div class="flex items-center justify-between">
                     <div>
@@ -58,16 +75,17 @@ export class SystemTab {
 
                 <div class="flex items-center justify-between">
                     <div>
-                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">출발문자 자동발송:</span>
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">출발 시 문자 앱 열기:</span>
                         <span class="ml-2 text-xs ${App.state.isAutoSmsOnDepartureEnabled ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}">
                             ${App.state.isAutoSmsOnDepartureEnabled ? '활성화됨' : '비활성화'}
                         </span>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
-                        <input type="checkbox" id="auto-sms-departure-toggle" data-action="toggle-auto-sms-departure" class="sr-only peer" ${App.state.isAutoSmsOnDepartureEnabled ? 'checked' : ''}>
+                        <input type="checkbox" id="auto-sms-departure-toggle" data-action="toggle-auto-sms-on-departure" class="sr-only peer" ${App.state.isAutoSmsOnDepartureEnabled ? 'checked' : ''}>
                         <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
                     </label>
                 </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400">출발 기록 시 문자 앱에 수신자와 내용을 채워 엽니다. 실제 발송은 문자 앱에서 직접 완료해야 합니다.</p>
 
                 <div class="flex items-center justify-between">
                     <div>
@@ -75,7 +93,7 @@ export class SystemTab {
                         <span class="ml-2 text-xs ${App.state.isAutoNavigationOnDepartureEnabled ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}">
                             ${App.state.isAutoNavigationOnDepartureEnabled ? '활성화됨' : '비활성화'}
                         </span>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">GPS 자동 기록과 기본 길안내 앱 설정이 필요합니다. 출발문자 자동발송도 켜져 있으면 길안내 실행 후 문자앱을 엽니다.</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">GPS 자동 기록과 기본 길안내 앱 설정이 필요합니다. 문자 앱 열기도 켜져 있으면 길안내 후 문자 앱을 엽니다.</p>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" id="auto-navigation-departure-toggle" data-action="toggle-auto-navigation-on-departure" class="sr-only peer" ${App.state.isAutoNavigationOnDepartureEnabled ? 'checked' : ''}>
@@ -152,7 +170,7 @@ export class SystemTab {
         return `
             <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg shadow-inner space-y-4">
                 <h3 class="text-lg font-bold">Supabase 클라우드 동기화</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Supabase를 사용하여 데이터를 클라우드에 저장하고 실시간 동기화합니다. 개정(revision) 관리 기능을 지원합니다.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">Supabase에 데이터를 저장합니다. 스케줄·차계부는 실시간 구독을 사용하고, 대리점·코스 등 기본 데이터는 앱 실행 및 약 5분 간격으로 동기화합니다.</p>
                 <p class="text-xs text-green-600 dark:text-green-400">✅ 기본 설정이 내장되어 있습니다.</p>
 
                 ${isAdminMode ? `
