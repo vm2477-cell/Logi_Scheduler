@@ -1,6 +1,6 @@
 {
   "name": "delivery-scheduler",
-  "version": "7.7.5",
+  "version": "7.7.6",
   "description": "물류 배송 스케줄 관리 애플리케이션",
   "main": "index.html",
   "scripts": {

@@ -276,40 +276,47 @@ export class ScheduleTable {
         const departureProperty = isCorrectionMode ? 'correctionDepartureTime' : 'manualDepartureTime';
 
         return `
-            <div class="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
+            <div class="grid grid-cols-4 gap-1 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
                 <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/30 p-2 sm:p-3">
-                    <label for="travelTime-${stop.id}" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">\uC774\uB3D9\uC2DC\uAC04</label>
-                    <div class="flex items-center gap-2">
+                    <label for="travelTime-${stop.id}" class="mb-1 block whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400">
+                        <span class="sm:hidden">\uC774\uB3D9(\uBD84)</span><span class="hidden sm:inline">\uC774\uB3D9\uC2DC\uAC04</span>
+                    </label>
+                    <div class="flex items-center">
                         <input id="travelTime-${stop.id}" type="number"
-                               class="stop-time-input w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-2 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
+                               class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-1 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
                                data-property="manualTravelTimeInMinutes" data-stop-id="${stop.id}" value="${travelTimeValue}" min="0" max="300" ${isRowDisabled ? 'readonly' : ''} title="\uBD84 \uB2E8\uC704\uB85C \uC785\uB825 (\uCD5C\uB300 300\uBD84)">
-                        <span class="text-xs text-gray-500 dark:text-gray-400">\uBD84</span>
                     </div>
                 </div>
                 <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/30 p-2 sm:p-3">
-                    <label for="arrivalTime-${stop.id}" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">\uB3C4\uCC29\uC2DC\uAC04</label>
-                    <div class="flex items-center gap-1">
+                    <label for="arrivalTime-${stop.id}" class="mb-1 block whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400">
+                        <span class="sm:hidden">\uB3C4\uCC29</span><span class="hidden sm:inline">\uB3C4\uCC29\uC2DC\uAC04</span>
+                    </label>
+                    <div class="flex flex-col items-stretch gap-1">
                         <input id="arrivalTime-${stop.id}" type="text"
-                               class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-2 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
+                               class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-1 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
                                data-property="${arrivalProperty}" data-stop-id="${stop.id}" value="${arrivalTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
                         <button data-action="open-time-picker" data-target="arrivalTime-${stop.id}"
-                                class="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
+                                class="flex min-h-[44px] items-center justify-center rounded bg-indigo-500 px-1 py-1 text-xs text-white hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
                                 ${isRowDisabled ? 'disabled' : ''} title="\uC2DC\uAC04 \uC120\uD0DD" aria-label="\uB3C4\uCC29\uC2DC\uAC04 \uC120\uD0DD">\uD83D\uDD50</button>
                     </div>
                     ${arrivalWarning}
                 </div>
                 <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/30 p-2 sm:p-3">
-                    <span class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">\uC791\uC5C5\uC2DC\uAC04</span>
+                    <span class="mb-1 block whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400">
+                        <span class="sm:hidden">\uC791\uC5C5</span><span class="hidden sm:inline">\uC791\uC5C5\uC2DC\uAC04</span>
+                    </span>
                     <span data-value="workTime" class="font-medium">${App.calculations.formatMinutes(stop.actualWorkTimeInSeconds)}</span>
                 </div>
                 <div class="rounded-lg border border-gray-200 dark:border-gray-600 bg-white/70 dark:bg-gray-900/30 p-2 sm:p-3">
-                    <label for="departureTime-${stop.id}" class="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">\uCD9C\uBC1C\uC2DC\uAC04</label>
-                    <div class="flex items-center gap-1">
+                    <label for="departureTime-${stop.id}" class="mb-1 block whitespace-nowrap text-xs font-medium text-gray-500 dark:text-gray-400">
+                        <span class="sm:hidden">\uCD9C\uBC1C</span><span class="hidden sm:inline">\uCD9C\uBC1C\uC2DC\uAC04</span>
+                    </label>
+                    <div class="flex flex-col items-stretch gap-1">
                         <input id="departureTime-${stop.id}" type="text"
-                               class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-2 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
+                               class="stop-time-input min-w-0 w-full rounded border-gray-300 dark:border-gray-500 bg-gray-50 dark:bg-gray-700 px-1 py-1 text-center ${isRowDisabled ? 'cursor-not-allowed' : ''}"
                                data-property="${departureProperty}" data-stop-id="${stop.id}" value="${departureTime}" ${isRowDisabled ? 'readonly' : ''} maxlength="5" placeholder="HH:MM" data-time-input="true" data-time-picker="true">
                         <button data-action="open-time-picker" data-target="departureTime-${stop.id}"
-                                class="rounded bg-indigo-500 px-2 py-1 text-xs text-white hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
+                                class="flex min-h-[44px] items-center justify-center rounded bg-indigo-500 px-1 py-1 text-xs text-white hover:bg-indigo-600 ${isRowDisabled ? 'opacity-50 cursor-not-allowed' : ''}"
                                 ${isRowDisabled ? 'disabled' : ''} title="\uC2DC\uAC04 \uC120\uD0DD" aria-label="\uCD9C\uBC1C\uC2DC\uAC04 \uC120\uD0DD">\uD83D\uDD50</button>
                     </div>
                 </div>
