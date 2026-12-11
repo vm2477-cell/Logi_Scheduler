@@ -115,6 +115,24 @@ export class SupabaseStorageService {
         return data;
     }
 
+    async getCatalogMigrationState() {
+        if (!Supabase.isSupabaseConfigured()) return null;
+        const currentUser = await Supabase.supabaseAuth.getCurrentUser();
+        if (!currentUser) return null;
+
+        const { data, error } = await Supabase.getSupabaseClient()
+            .from('shared_catalog_migration_state')
+            .select('revision_id, schedule_count, migrated_at')
+            .eq('user_id', currentUser.id)
+            .maybeSingle();
+
+        if (error) {
+            console.error('공용 카탈로그 마이그레이션 상태 조회 실패:', error);
+            return null;
+        }
+        return data || null;
+    }
+
     // 스케줄 관련 메서드
     async saveSchedule(date, data) {
         if (!Supabase.isSupabaseConfigured()) return false;
@@ -218,98 +236,178 @@ export class SupabaseStorageService {
         return true;
     }
 
-    // 대리점 관련 메서드
-    async saveAgencies(agencies) {
-        if (!Supabase.isSupabaseConfigured()) return false;
+    _stableStringify(value) {
+        if (Array.isArray(value)) {
+            return `[${value.map(item => this._stableStringify(item)).join(',')}]`;
+        }
+        if (value && typeof value === 'object') {
+            return `{${Object.keys(value).sort().map(key =>
+                `${JSON.stringify(key)}:${this._stableStringify(value[key])}`
+            ).join(',')}}`;
+        }
+        return JSON.stringify(value);
+    }
+
+    async _loadCatalog(entityType, legacyTable) {
+        if (!Supabase.isSupabaseConfigured()) return null;
 
         const revisionId = this.currentRevisionId || await this.getActiveRevisionId();
-        if (!revisionId) return false;
+        if (!revisionId) return null;
 
         const supabase = Supabase.getSupabaseClient();
-        const { error } = await supabase
-            .from('agencies')
-            .upsert({
-                revision_id: revisionId,
-                data: agencies
-            }, {
-                onConflict: 'revision_id'
-            });
+        const { data: legacyResult, error: legacyError } = await supabase
+            .from(legacyTable)
+            .select('data')
+            .eq('revision_id', revisionId)
+            .maybeSingle();
 
-        if (error) {
-            console.error('대리점 저장 실패:', error);
+        if (legacyError) {
+            console.error(`${entityType} 개인 데이터 로드 실패:`, legacyError);
+            return null;
+        }
+
+        const privateItems = Array.isArray(legacyResult?.data) ? legacyResult.data : [];
+        const currentUser = await Supabase.supabaseAuth.getCurrentUser();
+        if (!currentUser) return privateItems;
+
+        const [sharedResult, overridesResult, hiddenResult] = await Promise.all([
+            supabase
+                .from('shared_catalog_entries')
+                .select('id, data')
+                .eq('entity_type', entityType)
+                .order('id', { ascending: true }),
+            supabase
+                .from('shared_catalog_user_overrides')
+                .select('item_id, data')
+                .eq('user_id', currentUser.id)
+                .eq('entity_type', entityType),
+            supabase
+                .from('shared_catalog_user_hidden')
+                .select('item_id')
+                .eq('user_id', currentUser.id)
+                .eq('entity_type', entityType)
+        ]);
+
+        if (sharedResult.error || overridesResult.error || hiddenResult.error) {
+            console.error(`${entityType} 공용 데이터 로드 실패:`, sharedResult.error || overridesResult.error || hiddenResult.error);
+            return null;
+        }
+
+        const sharedItems = sharedResult.data || [];
+        const sharedIds = new Set(sharedItems.map(item => Number(item.id)));
+        const overrides = new Map((overridesResult.data || []).map(item => [Number(item.item_id), item.data]));
+        const hiddenIds = new Set((hiddenResult.data || []).map(item => Number(item.item_id)));
+        const effectiveItems = privateItems.filter(item => !sharedIds.has(Number(item.id)));
+
+        for (const sharedItem of sharedItems) {
+            const id = Number(sharedItem.id);
+            if (hiddenIds.has(id)) continue;
+            const item = overrides.get(id) || sharedItem.data;
+            effectiveItems.push({ ...item, id });
+        }
+
+        return effectiveItems;
+    }
+
+    async _saveCatalog(entityType, legacyTable, items) {
+        if (!Supabase.isSupabaseConfigured()) return false;
+        if (!Array.isArray(items)) {
+            console.error(`${entityType} 저장 실패: 배열 형식이 아닙니다.`);
             return false;
         }
 
+        const revisionId = this.currentRevisionId || await this.getActiveRevisionId();
+        const currentUser = await Supabase.supabaseAuth.getCurrentUser();
+        if (!revisionId || !currentUser) return false;
+
+        const supabase = Supabase.getSupabaseClient();
+        const { data: sharedItems, error: sharedError } = await supabase
+            .from('shared_catalog_entries')
+            .select('id, data')
+            .eq('entity_type', entityType);
+
+        if (sharedError) {
+            console.error(`${entityType} 공용 데이터 조회 실패:`, sharedError);
+            return false;
+        }
+
+        const sharedIds = new Set((sharedItems || []).map(item => Number(item.id)));
+        const localSharedItems = new Map(
+            items.filter(item => sharedIds.has(Number(item.id))).map(item => [Number(item.id), item])
+        );
+        const baseItems = new Map((sharedItems || []).map(item => [Number(item.id), item.data]));
+        const overrides = [];
+        const hiddenIds = [];
+
+        for (const [id, baseItem] of baseItems) {
+            const localItem = localSharedItems.get(id);
+            if (!localItem) {
+                hiddenIds.push(id);
+                continue;
+            }
+
+            const normalizedItem = { ...localItem, id };
+            const normalizedBase = { ...baseItem, id };
+            if (this._stableStringify(normalizedItem) !== this._stableStringify(normalizedBase)) {
+                overrides.push({ item_id: id, data: normalizedItem });
+            }
+        }
+
+        const privateItems = items.filter(item => !sharedIds.has(Number(item.id)));
+        const { error } = await supabase.rpc('save_user_catalog_state', {
+            p_entity_type: entityType,
+            p_revision_id: revisionId,
+            p_private_items: privateItems,
+            p_overrides: overrides,
+            p_hidden_ids: hiddenIds
+        });
+
+        if (error) {
+            console.error(`${entityType} 개인 데이터 저장 실패:`, error);
+            return false;
+        }
         return true;
     }
 
-    async loadAgencies() {
-        if (!Supabase.isSupabaseConfigured()) return [];
-
-        const revisionId = this.currentRevisionId || await this.getActiveRevisionId();
-        if (!revisionId) return [];
-
-        const supabase = Supabase.getSupabaseClient();
-        const { data, error } = await supabase
-            .from('agencies')
-            .select('data')
-            .eq('revision_id', revisionId)
-            .single();
-
-        if (error) {
-            if (error.code === 'PGRST116') return [];
-            console.error('대리점 로드 실패:', error);
-            return [];
+    async createSharedCatalogEntry(entityType, item, allowSimilar = false) {
+        if (!Supabase.isSupabaseConfigured()) {
+            throw new Error('Supabase가 설정되어 있지 않습니다.');
         }
 
-        return data?.data || [];
+        const currentUser = await Supabase.supabaseAuth.getCurrentUser();
+        if (!currentUser) {
+            throw new Error('공용 항목을 추가하려면 로그인해야 합니다.');
+        }
+
+        const { data, error } = await Supabase.getSupabaseClient().rpc('create_shared_catalog_entry', {
+            p_entity_type: entityType,
+            p_data: item,
+            p_allow_similar: allowSimilar
+        });
+
+        if (error) {
+            console.error(`${entityType} 공용 항목 등록 실패:`, error);
+            throw error;
+        }
+        return data;
+    }
+
+    // 대리점 관련 메서드
+    async saveAgencies(agencies) {
+        return this._saveCatalog('agency', 'agencies', agencies);
+    }
+
+    async loadAgencies() {
+        return this._loadCatalog('agency', 'agencies');
     }
 
     // 코스 관련 메서드
     async saveCourses(courses) {
-        if (!Supabase.isSupabaseConfigured()) return false;
-
-        const revisionId = this.currentRevisionId || await this.getActiveRevisionId();
-        if (!revisionId) return false;
-
-        const supabase = Supabase.getSupabaseClient();
-        const { error } = await supabase
-            .from('courses')
-            .upsert({
-                revision_id: revisionId,
-                data: courses
-            }, {
-                onConflict: 'revision_id'
-            });
-
-        if (error) {
-            console.error('코스 저장 실패:', error);
-            return false;
-        }
-
-        return true;
+        return this._saveCatalog('course', 'courses', courses);
     }
 
     async loadCourses() {
-        if (!Supabase.isSupabaseConfigured()) return [];
-
-        const revisionId = this.currentRevisionId || await this.getActiveRevisionId();
-        if (!revisionId) return [];
-
-        const supabase = Supabase.getSupabaseClient();
-        const { data, error } = await supabase
-            .from('courses')
-            .select('data')
-            .eq('revision_id', revisionId)
-            .single();
-
-        if (error) {
-            if (error.code === 'PGRST116') return [];
-            console.error('코스 로드 실패:', error);
-            return [];
-        }
-
-        return data?.data || [];
+        return this._loadCatalog('course', 'courses');
     }
 
     // 기사 관련 메서드

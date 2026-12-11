@@ -1120,8 +1120,37 @@ export const ActionHandlers = {
         App.updaters.updateSettingsContent();
     },
 
+    async _registerSharedCatalogItem(entityType, item) {
+        if (!App.state.currentUser || !App.state.isSupabaseEnabled) {
+            return { status: 'local' };
+        }
+
+        try {
+            let result = await App.services.supabaseStorage.createSharedCatalogEntry(entityType, item);
+            if (result?.status === 'similar') {
+                const candidates = (result.candidates || [])
+                    .map(candidate => candidate.data?.name)
+                    .filter(Boolean)
+                    .slice(0, 5);
+                const label = entityType === 'agency' ? '대리점' : '코스';
+                const candidateText = candidates.length ? `\n기존 항목: ${candidates.join(', ')}` : '';
+                if (!window.confirm(`이름이 비슷한 공용 ${label}이 있습니다.${candidateText}\n별도 항목으로 추가할까요?`)) {
+                    return { status: 'cancelled' };
+                }
+                result = await App.services.supabaseStorage.createSharedCatalogEntry(entityType, item, true);
+            }
+            if (!result || typeof result.status !== 'string') {
+                throw new Error('공용 카탈로그 서버 응답이 올바르지 않습니다.');
+            }
+            return result;
+        } catch (error) {
+            console.error('공용 카탈로그 등록 실패:', error);
+            return { status: 'failed', error };
+        }
+    },
+
     // 대리점 인라인 저장
-    saveAgencyInline() {
+    async saveAgencyInline() {
         const data = App.state.editingAgencyData;
         if (!data || !data.name?.trim()) {
             showNotification('대리점 이름은 필수 항목입니다.', 'error');
@@ -1131,10 +1160,35 @@ export const ActionHandlers = {
         const cleanedData = this._prepareAgencyData(data);
 
         if (App.state.editingAgencyId === 'new') {
-            // 새 대리점 추가
             const newAgency = { ...cleanedData, id: Date.now() };
+            const result = await this._registerSharedCatalogItem('agency', newAgency);
+            if (result.status === 'cancelled') return;
+
+            if (result.status === 'created' || result.status === 'duplicate') {
+                const sharedId = Number(result.id);
+                if (!Number.isSafeInteger(sharedId)) {
+                    showNotification('공용 대리점 ID를 확인할 수 없어 등록을 중단했습니다.', 'error');
+                    return;
+                }
+                if (result.status === 'duplicate' &&
+                    App.state.agencies.some(agency => Number(agency.id) === sharedId)) {
+                    showNotification('같은 이름과 주소의 대리점이 이미 있습니다. 기존 항목을 수정하거나 사용해 주세요.', 'warning');
+                    return;
+                }
+                newAgency.id = sharedId;
+                showNotification(
+                    result.status === 'duplicate'
+                        ? '기존 공용 대리점을 이 사용자 목록에 추가했습니다.'
+                        : `'${newAgency.name}' 대리점이 추가되어 모든 사용자에게 배포됩니다.`,
+                    result.status === 'duplicate' ? 'info' : 'success'
+                );
+            } else if (result.status === 'failed') {
+                showNotification('공용 등록에 실패했습니다. 이 계정의 개인 데이터로 저장합니다.', 'warning');
+            } else {
+                showNotification(`'${newAgency.name}' 대리점이 이 기기에 추가되었습니다. 로그인 후 공용 등록할 수 있습니다.`, 'info');
+            }
+
             App.state.agencies.push(newAgency);
-            showNotification(`'${newAgency.name}' 대리점이 추가되었습니다.`, 'success');
         } else {
             // 기존 대리점 수정
             const index = App.state.agencies.findIndex(a => a.id === App.state.editingAgencyId);
@@ -1144,7 +1198,10 @@ export const ActionHandlers = {
             }
         }
 
-        App.services.storage.saveAgencies(App.state.agencies);
+        const syncResult = await App.services.storage.saveAgencies(App.state.agencies);
+        if (syncResult === false) {
+            showNotification('기기에는 저장했지만 서버 동기화에 실패했습니다.', 'error');
+        }
         App.buildCache();
         this.cancelEditAgencyInline(); // 상태 초기화 및 리렌더링
     },
@@ -1161,7 +1218,7 @@ export const ActionHandlers = {
     },
 
     // 대리점 삭제 확인
-    confirmDeleteAgency() {
+    async confirmDeleteAgency() {
         const agencyId = App.state.agencyToDelete?.id;
         if (!agencyId) return;
 
@@ -1169,9 +1226,14 @@ export const ActionHandlers = {
         // 여기서는 배열에서 완전히 제거합니다.
         App.state.agencies = App.state.agencies.filter(a => a.id !== agencyId);
         
-        App.services.storage.saveAgencies(App.state.agencies);
+        const syncResult = await App.services.storage.saveAgencies(App.state.agencies);
         App.buildCache();
-        showNotification(`'${App.state.agencyToDelete.name}' 대리점이 삭제되었습니다.`, 'success');
+        showNotification(
+            syncResult === false
+                ? '기기에서는 삭제했지만 서버 동기화에 실패했습니다.'
+                : `'${App.state.agencyToDelete.name}' 대리점이 삭제되었습니다.`,
+            syncResult === false ? 'error' : 'success'
+        );
         this.closeAllModals();
     },
     // 대리점 삭제 취소
@@ -1214,7 +1276,7 @@ export const ActionHandlers = {
     },
 
     // 코스 인라인 저장
-    saveCourseInline() {
+    async saveCourseInline() {
         const data = App.state.editingCourseData;
         if (!data || !data.name?.trim()) {
             showNotification('코스 이름은 필수 항목입니다.', 'error');
@@ -1227,8 +1289,34 @@ export const ActionHandlers = {
 
         if (App.state.editingCourseId === 'new') {
             const newCourse = { ...data, id: Date.now() };
+            const result = await this._registerSharedCatalogItem('course', newCourse);
+            if (result.status === 'cancelled') return;
+
+            if (result.status === 'created' || result.status === 'duplicate') {
+                const sharedId = Number(result.id);
+                if (!Number.isSafeInteger(sharedId)) {
+                    showNotification('공용 코스 ID를 확인할 수 없어 등록을 중단했습니다.', 'error');
+                    return;
+                }
+                if (result.status === 'duplicate' &&
+                    App.state.courses.some(course => Number(course.id) === sharedId)) {
+                    showNotification('같은 조건의 코스가 이미 있습니다. 기존 항목을 수정하거나 사용해 주세요.', 'warning');
+                    return;
+                }
+                newCourse.id = sharedId;
+                showNotification(
+                    result.status === 'duplicate'
+                        ? '기존 공용 코스를 이 사용자 목록에 추가했습니다.'
+                        : `'${newCourse.name}' 코스가 추가되어 모든 사용자에게 배포됩니다.`,
+                    result.status === 'duplicate' ? 'info' : 'success'
+                );
+            } else if (result.status === 'failed') {
+                showNotification('공용 등록에 실패했습니다. 이 계정의 개인 데이터로 저장합니다.', 'warning');
+            } else {
+                showNotification(`'${newCourse.name}' 코스가 이 기기에 추가되었습니다. 로그인 후 공용 등록할 수 있습니다.`, 'info');
+            }
+
             App.state.courses.push(newCourse);
-            showNotification(`'${newCourse.name}' 코스가 추가되었습니다.`, 'success');
         } else {
             const index = App.state.courses.findIndex(c => c.id === App.state.editingCourseId);
             if (index !== -1) {
@@ -1237,7 +1325,10 @@ export const ActionHandlers = {
             }
         }
 
-        App.services.storage.saveCourses(App.state.courses);
+        const syncResult = await App.services.storage.saveCourses(App.state.courses);
+        if (syncResult === false) {
+            showNotification('기기에는 저장했지만 서버 동기화에 실패했습니다.', 'error');
+        }
         App.buildCache();
         this.cancelEditCourseInline();
     },
@@ -1259,7 +1350,7 @@ export const ActionHandlers = {
     },
 
     // 코스 삭제 확인
-    confirmDeleteCourse() {
+    async confirmDeleteCourse() {
         const courseToDelete = App.state.courseToDelete;
         if (!courseToDelete) return;
 
@@ -1273,10 +1364,18 @@ export const ActionHandlers = {
             }
         });
 
-        App.services.storage.saveCourses(App.state.courses);
-        App.services.storage.saveAgencies(App.state.agencies);
+        const [coursesSyncResult, agenciesSyncResult] = await Promise.all([
+            App.services.storage.saveCourses(App.state.courses),
+            App.services.storage.saveAgencies(App.state.agencies)
+        ]);
         App.buildCache();
-        showNotification(`'${courseToDelete.name}' 코스가 삭제되었습니다.`, 'success');
+        const syncFailed = coursesSyncResult === false || agenciesSyncResult === false;
+        showNotification(
+            syncFailed
+                ? '기기에서는 삭제했지만 서버 동기화에 실패했습니다.'
+                : `'${courseToDelete.name}' 코스가 삭제되었습니다.`,
+            syncFailed ? 'error' : 'success'
+        );
         this.closeAllModals();
     },
 
@@ -3106,7 +3205,7 @@ export const ActionHandlers = {
     },
 
     // 대리점 변경사항 저장
-    saveAgencyChanges(e, target) {
+    async saveAgencyChanges(e, target) {
         const modal = target.closest('.modal-overlay');
         if (!modal) return;
 
@@ -3139,10 +3238,15 @@ export const ActionHandlers = {
 
         App.state.agencies[agencyIndex] = cleanedData;
         
-        App.services.storage.saveAgencies(App.state.agencies);
+        const syncResult = await App.services.storage.saveAgencies(App.state.agencies);
         App.buildCache();
         
-        showNotification(`'${cleanedData.name}' 정보가 수정되었습니다.`, 'success');
+        showNotification(
+            syncResult === false
+                ? '기기에는 저장했지만 서버 동기화에 실패했습니다.'
+                : `'${cleanedData.name}' 정보가 수정되었습니다.`,
+            syncResult === false ? 'error' : 'success'
+        );
         
         this.closeAgencyEditModal();
         App.updaters.updateSchedule();
@@ -3341,7 +3445,7 @@ export const ActionHandlers = {
     },
 
     // 메모 저장
-    saveMemo() {
+    async saveMemo() {
         const { type, targetId, agencyId, editedMemoText, editedPhotos } = App.state.memoModalData;
 
         if (type === 'course') {
@@ -3350,13 +3454,11 @@ export const ActionHandlers = {
                 App.state.courses[courseIndex].memo = editedMemoText;
                 App.state.courses[courseIndex].memoPhotos = [...editedPhotos];
                 
-                try {
-                    App.services.storage.saveCourses(App.state.courses);
-                    showNotification('코스 메모가 저장되었습니다.', 'success');
-                } catch (error) {
-                    console.error('코스 메모 저장 실패:', error);
-                    showNotification('저장 중 오류가 발생했습니다.', 'error');
-                }
+                const syncResult = await App.services.storage.saveCourses(App.state.courses);
+                showNotification(
+                    syncResult === false ? '기기에는 저장했지만 서버 동기화에 실패했습니다.' : '코스 메모가 저장되었습니다.',
+                    syncResult === false ? 'error' : 'success'
+                );
                 App.buildCache();
                 App.updaters.updateSettingsContent();
             }
@@ -3369,13 +3471,13 @@ export const ActionHandlers = {
                 // 배열을 복사하여 저장 (참조 끊기)
                 App.state.agencies[agencyIndex].memoPhotos = [...editedPhotos];
                 
-                try {
-                    App.services.storage.saveAgencies(App.state.agencies);
-                    showNotification('메모가 저장되었습니다.', 'success');
-                } catch (error) {
-                    console.error('메모 저장 실패:', error);
-                    showNotification('저장 중 오류가 발생했습니다. (용량 초과 가능성)', 'error');
-                }
+                const syncResult = await App.services.storage.saveAgencies(App.state.agencies);
+                showNotification(
+                    syncResult === false
+                        ? '기기에는 저장했지만 서버 동기화에 실패했습니다.'
+                        : '메모가 저장되었습니다.',
+                    syncResult === false ? 'error' : 'success'
+                );
 
                 App.buildCache();
             }

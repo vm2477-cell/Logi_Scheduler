@@ -35,26 +35,30 @@ export class StorageService {
         // 실시간 이벤트 처리 중 또는 클라우드 동기화 락이 걸려 있으면 저장하지 않음
         if (this._isRealtimeUpdate || globalThis.__appCloudSyncGuard) {
             console.log('동기화 락 활성화 - Supabase 저장 스킵');
-            return;
+            return null;
         }
 
         // 동일한 데이터가 다시 업로드되는 중복 루프 방지
         const syncKey = `${syncMethod}:${JSON.stringify(args)}`;
         if (this._lastCloudSyncKey === syncKey) {
-            return;
+            return true;
         }
-        this._lastCloudSyncKey = syncKey;
 
         // Supabase 동기화가 활성화되어 있으면 Supabase에도 저장
         if (isSupabaseConfigured()) {
             try {
                 const { SupabaseStorageService } = await import('./supabase-storage-service.js');
                 const supabaseStorage = new SupabaseStorageService();
-                await supabaseStorage[syncMethod](...args);
+                const result = await supabaseStorage[syncMethod](...args);
+                if (result === false) return false;
+                this._lastCloudSyncKey = syncKey;
+                return true;
             } catch (error) {
                 console.error(`Supabase ${syncMethod} 실패:`, error);
+                return false;
             }
         }
+        return null;
     }
 
     _saveString(key, value) {
@@ -133,7 +137,7 @@ export class StorageService {
     // 설정 데이터 관련 메서드
     async saveAgencies(agencies) {
         this._saveJSON(`${this.prefix}agencies`, agencies);
-        await this._syncToSupabase('saveAgencies', agencies);
+        return this._syncToSupabase('saveAgencies', agencies);
     }
 
     loadAgencies() {
@@ -142,7 +146,7 @@ export class StorageService {
 
     async saveCourses(courses) {
         this._saveJSON(`${this.prefix}courses`, courses);
-        await this._syncToSupabase('saveCourses', courses);
+        return this._syncToSupabase('saveCourses', courses);
     }
 
     loadCourses() {

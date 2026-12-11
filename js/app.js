@@ -1446,16 +1446,23 @@ export const App = {
     // Supabase에서 데이터 로드
     async loadFromSupabase(forceLoadAll = false) {
         this.showLoadingOverlay('클라우드 데이터 동기화 중...');
+        let migrationMarkerKey = null;
+        let needsMigrationScheduleReload = false;
         try {
             const supabaseStorage = this.services.supabaseStorage;
             console.log('📥 Supabase에서 데이터 로드 시작...');
 
             // 로드 중에는 Supabase 동기화 비활성화 (타임아웃 방지)
             this.services.storage.setRealtimeUpdate(true);
+            const catalogMigrationState = await supabaseStorage.getCatalogMigrationState();
+            if (catalogMigrationState?.revision_id) {
+                migrationMarkerKey = `logistics_catalog_schedule_remap_${catalogMigrationState.revision_id}`;
+                needsMigrationScheduleReload = localStorage.getItem(migrationMarkerKey) !== 'true';
+            }
 
             // 대리점 데이터 로드
             const agencies = await supabaseStorage.loadAgencies();
-            if (agencies && agencies.length > 0) {
+            if (Array.isArray(agencies)) {
                 this.showLoadingOverlay('대리점 정보 동기화...');
                 this.services.storage.saveAgencies(agencies);
                 this.state.agencies = agencies;
@@ -1464,7 +1471,7 @@ export const App = {
 
             // 코스 데이터 로드
             const courses = await supabaseStorage.loadCourses();
-            if (courses && courses.length > 0) {
+            if (Array.isArray(courses)) {
                 this.showLoadingOverlay('코스 정보 동기화...');
                 this.services.storage.saveCourses(courses);
                 this.state.courses = courses;
@@ -1560,30 +1567,43 @@ export const App = {
             // 스케줄 데이터 로드
             // 로컬에 스케줄 데이터가 거의 없으면(새로운 단말기), 모든 데이터 로드
             const localScheduleCount = this.services.storage.getSavedScheduleDates().length;
-            const loadAllData = forceLoadAll || localScheduleCount < 5; // 강제 로드 또는 로컬에 5개 미만이면 새로운 단말기로 간주
+            const loadAllData = forceLoadAll || needsMigrationScheduleReload || localScheduleCount < 5;
 
             if (loadAllData) {
                 this.showLoadingOverlay('전체 스케줄 동기화...');
                 console.log('📥', forceLoadAll ? '강제 모드' : '새로운 단말기 감지', '- 모든 스케줄 데이터 로드');
                 const allDates = await supabaseStorage.getSavedScheduleDates();
+                let loadedScheduleCount = 0;
                 for (const dateStr of allDates) {
                     const scheduleData = await supabaseStorage.loadScheduleForDate(dateStr);
                     const localScheduleData = this.services.storage.loadScheduleForDate(dateStr);
 
-                    if (scheduleData && (scheduleData.stops || scheduleData.length > 0)) { // Supabase에 데이터가 있는 경우
+                    if (scheduleData) loadedScheduleCount += 1;
+                    if (scheduleData && (
+                        needsMigrationScheduleReload ||
+                        scheduleData.stops ||
+                        scheduleData.length > 0
+                    )) { // Supabase에 데이터가 있는 경우
                         const supabaseLastModified = scheduleData.lastModified ? new Date(scheduleData.lastModified).getTime() : 0;
                         const localLastModified = localScheduleData && localScheduleData.lastModified ? new Date(localScheduleData.lastModified).getTime() : 0;
 
-                    // 로컬 데이터가 없거나(새로 복원), 원격 데이터가 더 최신일 경우 덮어쓰기
-                    if (!localScheduleData || supabaseLastModified > localLastModified) {
-                            this.services.storage.saveSchedule(dateStr, scheduleData);
-                        const reason = !localScheduleData ? '새로운 데이터 복원' : '최신 버전 적용';
-                        console.log(`✅ Supabase 스케줄 로드 (${reason}): ${dateStr}`);
+                        // ID 전환 후 최초 동기화, 로컬 데이터 없음, 또는 원격 데이터가 더 최신이면 덮어쓰기
+                        if (needsMigrationScheduleReload || !localScheduleData || supabaseLastModified > localLastModified) {
+                            await this.services.storage.saveSchedule(dateStr, scheduleData);
+                            const reason = !localScheduleData ? '새로운 데이터 복원' : '최신 버전 적용';
+                            console.log(`✅ Supabase 스케줄 로드 (${reason}): ${dateStr}`);
                         } else if (supabaseLastModified < localLastModified) {
                             console.log(`⚠️ Supabase 스케줄 로드 충돌 (로컬 버전 유지): ${dateStr}`);
                             // 로컬 버전이 더 최신이므로 Supabase에 업데이트를 푸시할 수도 있습니다.
                         } // else if (timestamps are equal or both missing), no overwrite if local has data.
                     }
+                }
+                if (needsMigrationScheduleReload &&
+                    loadedScheduleCount !== Number(catalogMigrationState.schedule_count)) {
+                    throw new Error(
+                        `마이그레이션된 스케줄을 모두 불러오지 못했습니다. ` +
+                        `예상: ${catalogMigrationState.schedule_count}, 실제: ${loadedScheduleCount}`
+                    );
                 }
                 console.log('✅ 스케줄 데이터 로드 완료 (전체):', allDates.length, '개');
             } else {
@@ -1615,6 +1635,9 @@ export const App = {
             }
 
             console.log('📥 Supabase 데이터 로드 완료');
+            if (needsMigrationScheduleReload && migrationMarkerKey) {
+                localStorage.setItem(migrationMarkerKey, 'true');
+            }
         } catch (error) {
             console.error('❌ Supabase 데이터 로드 실패:', error);
             showNotification('클라우드 데이터 로드에 실패했습니다.', 'error');
@@ -1791,27 +1814,47 @@ export const App = {
     // 기본 데이터 동기화
     async syncBasicData(supabaseStorage) {
         try {
-            // 대리점 데이터 동기화
-            const localAgencies = this.state.agencies;
-            const remoteAgencies = await supabaseStorage.loadAgencies();
-            
-            if (remoteAgencies && remoteAgencies.length > 0) {
-                // 로컬과 원격 데이터 병합 (타임스탬프 기반)
-                this.state.agencies = this.mergeDataByTimestamp(localAgencies, remoteAgencies);
-                this.services.storage.saveAgencies(this.state.agencies);
-                await supabaseStorage.saveAgencies(this.state.agencies);
-                console.log('📤 대리점 데이터 동기화 완료');
+            const migrationState = await supabaseStorage.getCatalogMigrationState();
+            if (migrationState?.revision_id) {
+                const markerKey = `logistics_catalog_schedule_remap_${migrationState.revision_id}`;
+                if (localStorage.getItem(markerKey) !== 'true') {
+                    await this.loadFromSupabase(true);
+                    return;
+                }
             }
 
-            // 코스 데이터 동기화
-            const localCourses = this.state.courses;
+            // Catalog changes are pulled from the server; stale local arrays must not overwrite them.
+            const remoteAgencies = await supabaseStorage.loadAgencies();
+            let catalogChanged = false;
+            if (Array.isArray(remoteAgencies)) {
+                catalogChanged = JSON.stringify(this.state.agencies) !== JSON.stringify(remoteAgencies);
+                this.state.agencies = remoteAgencies;
+                this.services.storage.setRealtimeUpdate(true);
+                try {
+                    await this.services.storage.saveAgencies(remoteAgencies);
+                } finally {
+                    this.services.storage.setRealtimeUpdate(false);
+                }
+                console.log('📥 대리점 공용/개인 데이터 동기화 완료');
+            }
+
             const remoteCourses = await supabaseStorage.loadCourses();
-            
-            if (remoteCourses && remoteCourses.length > 0) {
-                this.state.courses = this.mergeDataByTimestamp(localCourses, remoteCourses);
-                this.services.storage.saveCourses(this.state.courses);
-                await supabaseStorage.saveCourses(this.state.courses);
-                console.log('📤 코스 데이터 동기화 완료');
+            if (Array.isArray(remoteCourses)) {
+                catalogChanged = catalogChanged ||
+                    JSON.stringify(this.state.courses) !== JSON.stringify(remoteCourses);
+                this.state.courses = remoteCourses;
+                this.services.storage.setRealtimeUpdate(true);
+                try {
+                    await this.services.storage.saveCourses(remoteCourses);
+                } finally {
+                    this.services.storage.setRealtimeUpdate(false);
+                }
+                console.log('📥 코스 공용/개인 데이터 동기화 완료');
+            }
+
+            if (catalogChanged) {
+                this.buildCache();
+                this.render();
             }
 
             // 기사 데이터 동기화
