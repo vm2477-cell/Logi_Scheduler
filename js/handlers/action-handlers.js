@@ -293,8 +293,8 @@ export const ActionHandlers = {
             showNotification('스케줄이 잠겨있어 수정할 수 없습니다.', 'warning');
             return;
         }
-        const stopId = parseFloat(target.dataset.stopId);
-        if (isNaN(stopId)) return;
+        const stopId = target.dataset.stopId;
+        if (stopId === undefined || stopId === '') return;
 
         if (target.checked) {
             App.state.selectedStopsForGrouping.add(stopId);
@@ -335,7 +335,7 @@ export const ActionHandlers = {
         const newGroupId = `group-${Date.now()}`;
         let updatedCount = 0;
         App.state.editableStops.forEach(stop => {
-            if (selectedIds.has(stop.id)) {
+            if (selectedIds.has(String(stop.id))) {
                 stop.groupId = newGroupId;
                 updatedCount++;
             }
@@ -345,8 +345,10 @@ export const ActionHandlers = {
             showNotification(`${updatedCount}개의 경유지를 그룹으로 묶었습니다.`, 'success');
             App.state.selectedStopsForGrouping.clear();
             App.state.showGroupModal = false;
-            App.debouncedSave();
+            App.saveSchedule();
             App.render();
+        } else {
+            showNotification('선택한 경유지를 현재 스케줄에서 찾을 수 없습니다.', 'warning');
         }
     },
 
@@ -359,7 +361,7 @@ export const ActionHandlers = {
 
         let updatedCount = 0;
         App.state.editableStops.forEach(stop => {
-            if (selectedIds.has(stop.id) && stop.groupId) {
+            if (selectedIds.has(String(stop.id)) && stop.groupId) {
                 console.log(`그룹 해제: stop.id=${stop.id}, stop.groupId=${stop.groupId}`);
                 stop.groupId = null;
                 updatedCount++;
@@ -370,7 +372,7 @@ export const ActionHandlers = {
             showNotification(`${updatedCount}개의 경유지 그룹을 해제했습니다.`, 'success');
             App.state.selectedStopsForGrouping.clear();
             App.state.showGroupModal = false;
-            App.debouncedSave();
+            App.saveSchedule();
             App.render();
         } else {
             showNotification('선택한 경유지 중 그룹화된 항목이 없습니다.', 'warning');

@@ -535,7 +535,7 @@ export class Modals {
         if (!App.state.showGroupModal) return '';
         
         const selectedIds = App.state.selectedStopsForGrouping;
-        const selectedStops = App.state.editableStops.filter(stop => selectedIds.has(stop.id));
+        const selectedStops = App.state.editableStops.filter(stop => selectedIds.has(String(stop.id)));
         
         const stopsList = selectedStops.map(stop => {
             const agency = App.state.cache.agenciesMap.get(stop.agencyId);

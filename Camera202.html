@@ -352,12 +352,7 @@
                     }
                     const handle = await this._getHandleFromDb('pdfFolder');
                     if (handle) {
-                        const permission = await handle.queryPermission({ mode: 'read' });
-                        if (permission === 'granted') {
-                            this.state.pdfFolderHandle = handle;
-                        } else {
-                            await this._setHandleInDb('pdfFolder', undefined); // Clear stale handle
-                        }
+                        this.state.pdfFolderHandle = handle;
                     }
                     this.updatePdfFolderUI();
                 },
@@ -394,6 +389,12 @@
                     if (!this.state.pdfFolderHandle) return this.showError("먼저 휴차표 폴더를 지정해주세요.");
                     this.showLoading('지정된 폴더에서 최신 휴차표를 찾는 중...');
                     try {
+                        const permission = await this.state.pdfFolderHandle.requestPermission({ mode: 'read' });
+                        if (permission !== 'granted') {
+                            this.showError('폴더 읽기 권한이 없습니다. 폴더를 다시 지정하거나 브라우저 권한을 허용해주세요.');
+                            return;
+                        }
+
                         let latestFile = null;
                         let latestMod = 0;
                         for await (const entry of this.state.pdfFolderHandle.values()) {

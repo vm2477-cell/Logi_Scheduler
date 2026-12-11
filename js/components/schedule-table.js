@@ -208,7 +208,7 @@ export class ScheduleTable {
         const agency = stop.agency;
         const isRowDisabled = App.state.isEditingLocked || App.state.activeCorrectionCourseId !== null;
         const rowColorClass = this.#getRowColorClass(agency);
-        const isSelectedForGrouping = App.state.selectedStopsForGrouping.has(stop.id);
+        const isSelectedForGrouping = App.state.selectedStopsForGrouping.has(String(stop.id));
         const groupColor = stop.groupId ? this.#getGroupColor(stop.groupId) : null;
 
         return `

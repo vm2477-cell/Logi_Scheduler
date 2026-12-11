@@ -11,7 +11,7 @@ export class ScheduleView {
         return `
             <div class="max-w-7xl mx-auto space-y-6">
                 ${this.renderHeader(isScheduleCompleted)}
-                ${this.renderScheduleToolbar()}
+                <div id="schedule-toolbar-area">${this.renderScheduleToolbar()}</div>
                 <div id="schedule-content-area"></div>
                 ${this.renderFooter()}
                 ${MessagePreview.render()}
@@ -187,6 +187,11 @@ export class ScheduleView {
 
     static updateScheduleContent() {
         if (App.state.viewMode !== 'schedule') return;
+
+        const toolbarArea = document.getElementById('schedule-toolbar-area');
+        if (toolbarArea) {
+            toolbarArea.innerHTML = this.renderScheduleToolbar();
+        }
         
         const scheduleContent = document.getElementById('schedule-content-area');
         if (!scheduleContent) return;
