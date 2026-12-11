@@ -3280,18 +3280,23 @@ export const ActionHandlers = {
 
         App.state.agencies[agencyIndex] = cleanedData;
         
-        const syncResult = await App.services.storage.saveAgencies(App.state.agencies);
+        const syncPromise = App.services.storage.saveAgencies(App.state.agencies);
         App.buildCache();
-        
-        showNotification(
-            syncResult === false
-                ? '기기에는 저장했지만 서버 동기화에 실패했습니다.'
-                : `'${cleanedData.name}' 정보가 수정되었습니다.`,
-            syncResult === false ? 'error' : 'success'
-        );
-        
         this.closeAgencyEditModal();
         App.updaters.updateSchedule();
+
+        try {
+            const syncResult = await syncPromise;
+            showNotification(
+                syncResult === false
+                    ? '기기에는 저장했지만 서버 동기화에 실패했습니다.'
+                    : `'${cleanedData.name}' 정보가 수정되었습니다.`,
+                syncResult === false ? 'error' : 'success'
+            );
+        } catch (error) {
+            console.error('대리점 정보 저장 실패:', error);
+            showNotification('대리점 정보 저장 중 오류가 발생했습니다.', 'error');
+        }
     },
 
     // 대리점 데이터 정제 헬퍼

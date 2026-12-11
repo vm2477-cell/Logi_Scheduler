@@ -73,7 +73,7 @@ export class TimePicker {
                 </div>
                 <div class="quick-time-buttons grid grid-cols-4 gap-2 mb-3"></div>
                 <div class="quick-time-editor hidden mb-6">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">빠른 선택 버튼에 표시할 시간을 입력하세요. 24:00도 입력할 수 있습니다.</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">숫자 4자리로 입력하면 콜론이 자동으로 추가됩니다. 예: 0900 → 09:00 (24:00 입력 가능)</p>
                     <div class="grid grid-cols-2 gap-2 mb-3">
                         ${TimePicker.#renderQuickTimeInputs(quickTimes)}
                     </div>
@@ -109,6 +109,27 @@ export class TimePicker {
         const quickTimeError = modal.querySelector('.quick-time-error');
 
         quickTimeButtons.innerHTML = TimePicker.#renderQuickTimeButtons(quickTimes);
+
+        quickTimeEditor.addEventListener('input', (event) => {
+            const input = event.target;
+            if (!(input instanceof HTMLInputElement) || !input.matches('[data-quick-time-index]')) return;
+
+            const originalValue = input.value;
+            const cursorPosition = input.selectionStart ?? originalValue.length;
+            const originalPrefix = originalValue.slice(0, cursorPosition);
+            const digitsBeforeCursor = originalPrefix.replace(/\D/g, '').length;
+            const digits = originalValue.replace(/\D/g, '').slice(0, 4);
+            const formattedValue = digits.length > 2
+                ? `${digits.slice(0, 2)}:${digits.slice(2)}`
+                : digits;
+
+            input.value = formattedValue;
+            const formattedCursor = Math.min(
+                formattedValue.length,
+                digitsBeforeCursor + (digitsBeforeCursor > 2 || originalPrefix.includes(':') ? 1 : 0)
+            );
+            input.setSelectionRange(formattedCursor, formattedCursor);
+        });
 
         // 시간 증가/감소
         hourUp.addEventListener('click', () => {
@@ -176,7 +197,7 @@ export class TimePicker {
                     .map(input => input.value.trim());
                 if (updatedTimes.length !== TimePicker.#defaultQuickTimes.length ||
                     !updatedTimes.every(time => TimePicker.#isValidQuickTime(time))) {
-                    quickTimeError.textContent = '각 항목을 HH:MM 형식으로 입력하세요. (00:00~23:59 또는 24:00)';
+                    quickTimeError.textContent = '각 항목에 HHMM 또는 HH:MM 형식으로 입력하세요. (예: 0900 → 09:00, 24:00 가능)';
                     quickTimeError.classList.remove('hidden');
                     return;
                 }
