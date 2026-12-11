@@ -15,7 +15,7 @@ export class ScheduleTable {
             App.state.travelTimes
         );
 
-        const totals = Calculations.calculateTotals(stopsWithTimes);
+        const totals = Calculations.calculateTotals(stopsWithTimes, App.state.travelTimes);
         const gridTemplateColumns = this.#getGridTemplateColumns();
 
         return `

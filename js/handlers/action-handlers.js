@@ -67,6 +67,10 @@ export const ActionHandlers = {
             // 입력 이벤트 발생시켜 기존 로직 실행
             inputElement.dispatchEvent(new Event('input', { bubbles: true }));
             inputElement.dispatchEvent(new Event('change', { bubbles: true }));
+        }, {
+            loadQuickTimes: () => App.services.storage.loadTimePickerQuickTimes(),
+            saveQuickTimes: (times) => App.services.storage.saveTimePickerQuickTimes(times),
+            onSaveError: () => showNotification('빠른 선택 시간을 저장하지 못했습니다.', 'error')
         });
     },
     toggleCourseManager() {
@@ -537,6 +541,12 @@ export const ActionHandlers = {
     toggleCorrectionMode(e, target) {
         const courseId = target.dataset.courseId === 'null' ? null : parseInt(target.dataset.courseId, 10);
 
+        if (App.state.isGpsAutoRecordEnabled) {
+            this.ensureGpsTravelTimeRecording();
+            showNotification('GPS가 켜져 있는 동안 오늘 일정의 이동시간을 자동으로 기록합니다. 기록을 중단하려면 GPS를 끄세요.', 'info');
+            return;
+        }
+
         if (App.state.activeCorrectionCourseId !== null && App.state.activeCorrectionCourseId !== courseId) {
             showNotification('다른 코스의 이동시간 기록이 진행 중입니다. 먼저 해당 기록을 종료해주세요.', 'error');
             return;
@@ -577,6 +587,55 @@ export const ActionHandlers = {
             }
         }
         App.render();
+    },
+    ensureGpsTravelTimeRecording() {
+        if (!App.state.isGpsAutoRecordEnabled ||
+            App.state.isEditingLocked ||
+            !App.state.editableStops?.length ||
+            App.state.selectedDate !== App.utils.formatDate(new Date())) {
+            return false;
+        }
+
+        const rotations = App.getters.getRotationsForDay().filter(rotation =>
+            rotation.course.id !== null &&
+            rotation.course.id !== undefined &&
+            rotation.stops.some(stop => stop.agencyId > 0) &&
+            !App.state.courseCompletionStatus[rotation.course.id]
+        );
+        if (rotations.length === 0) return false;
+
+        const savedState = App.services.storage.loadCorrectionState(App.state.selectedDate);
+        const savedRotation = savedState && rotations.find(rotation => rotation.course.id === savedState.courseId);
+        const rotation = rotations.find(candidate =>
+            candidate.course.id === App.state.activeCorrectionCourseId
+        ) || savedRotation || rotations[0];
+        const courseId = rotation.course.id;
+
+        if (App.state.activeCorrectionCourseId === courseId &&
+            App.state.correctionStatesByCourse[courseId]) {
+            return true;
+        }
+
+        const resumedState = savedRotation &&
+            savedState.currentStep &&
+            savedState.recordedTimes &&
+            savedState.courseId === courseId
+            ? savedState
+            : null;
+        const correctionState = App.state.correctionStatesByCourse[courseId] || resumedState || {
+            courseId,
+            startLocationId: App.calculations.ASAN_FACTORY.id,
+            currentStep: { type: 'depart', locationId: App.calculations.ASAN_FACTORY.id },
+            recordedTimes: {},
+            startTime: Date.now()
+        };
+
+        App.state.correctionStatesByCourse[courseId] = correctionState;
+        App.state.activeCorrectionCourseId = courseId;
+        if (!resumedState) {
+            App.services.storage.saveCorrectionState(App.state.selectedDate, correctionState);
+        }
+        return true;
     },
     refreshCourseTravelTimes(courseId, state = null) {
         const correctionState = state || App.state.correctionStatesByCourse?.[courseId];
@@ -700,9 +759,10 @@ export const ActionHandlers = {
         App.render();
     },
 
-    correctionDepart(e, target) {
+    correctionDepart(e, target, options = {}) {
         const courseId = App.state.activeCorrectionCourseId;
         if (courseId === null) return;
+        const gpsDetected = options.gpsDetected === true;
 
         const locationId = parseInt(target.dataset.locationId, 10);
         const state = App.state.correctionStatesByCourse[courseId];
@@ -785,11 +845,13 @@ export const ActionHandlers = {
 
         this.refreshCourseTravelTimes(courseId, state);
 
+        let smsToSendAfterNavigation = null;
         const rotation = App.getters.getRotationsForDay().find(r => r.course.id === courseId);
         const courseStops = rotation ? rotation.stops : [];
         const currentStopIndex = courseStops.findIndex(s => s.agencyId === locationId);
         
         let nextStop = null;
+        let shouldReturnToFactory = false;
         if (locationId === App.calculations.ASAN_FACTORY.id) { // 공장에서 출발
             if (courseStops.length > 0) {
                 nextStop = courseStops[0];
@@ -819,8 +881,11 @@ export const ActionHandlers = {
                     const message = `${departureName}에서 ${timeString}에 출발 하였습니다.`;
 
                     if (App.state.isAutoSmsOnDepartureEnabled) {
-                        // 자동 발송 기능이 켜져 있으면 바로 발송
-                        this.sendDepartureSmsToNextStop(nextAgency, message);
+                        if (gpsDetected && App.state.isAutoNavigationOnDepartureEnabled) {
+                            smsToSendAfterNavigation = { agency: nextAgency, message };
+                        } else {
+                            this.sendDepartureSmsToNextStop(nextAgency, message);
+                        }
                     } else {
                         // 자동 발송 기능이 꺼져 있으면 확인 모달 표시
                         App.state.departureSmsData = nextAgency;
@@ -828,6 +893,8 @@ export const ActionHandlers = {
                         App.state.showSendDepartureSmsModal = true;
                     }
                 }
+            } else {
+                shouldReturnToFactory = true;
             }
         }
 
@@ -839,7 +906,42 @@ export const ActionHandlers = {
         }
 
         App.services.storage.saveCorrectionState(App.state.selectedDate, state);
+        if (gpsDetected &&
+            App.state.isAutoNavigationOnDepartureEnabled &&
+            locationId !== App.calculations.ASAN_FACTORY.id) {
+            const destinationStop = nextStop || (shouldReturnToFactory
+                ? { agencyId: App.calculations.ASAN_FACTORY.id }
+                : null);
+            if (destinationStop) {
+                this.startAutomaticNavigationToDestination(destinationStop, smsToSendAfterNavigation);
+            }
+        }
         App.render();
+    },
+
+    startAutomaticNavigationToDestination(destinationStop, pendingSms = null) {
+        const factory = App.calculations.ASAN_FACTORY;
+        const isFactory = Number(destinationStop.agencyId) === factory.id;
+        const agency = isFactory ? factory : App.state.cache.agenciesMap.get(destinationStop.agencyId);
+        if (!agency) {
+            showNotification('목적지 정보를 찾을 수 없어 자동 길안내를 시작할 수 없습니다.', 'error');
+            if (pendingSms) this.sendDepartureSmsToNextStop(pendingSms.agency, pendingSms.message);
+            return;
+        }
+
+        if (!agency.address && !(agency.latitude && agency.longitude)) {
+            showNotification(`'${agency.name}'의 주소 또는 좌표가 없어 자동 길안내를 시작할 수 없습니다.`, 'warning');
+            if (pendingSms) this.sendDepartureSmsToNextStop(pendingSms.agency, pendingSms.message);
+            return;
+        }
+
+        App.state.pendingAutoDepartureSms = pendingSms;
+        this._handleDirections({
+            destinationName: agency.name,
+            destinationAddress: agency.latitude && agency.longitude ? '' : agency.address,
+            destinationLat: agency.latitude,
+            destinationLon: agency.longitude
+        });
     },
 
     setDepartureNow(e, target) {
@@ -965,6 +1067,8 @@ export const ActionHandlers = {
         App.state.cameraDataToApply = null;
         App.state.departureSmsData = null;
         App.state.departureSmsMessage = null;
+        App.state.pendingAutoDepartureSms = null;
+        App.state.agencySmsData = null;
         App.state.memoModalData = null;
         App.state.historyDateToDelete = null;
         App.render();
@@ -1675,7 +1779,7 @@ export const ActionHandlers = {
                 App.state.isGpsAutoRecordEnabled = true;
                 App.services.storage.saveGpsAutoRecordEnabled(true);
                 App.requestWakeLock();
-                showNotification('GPS 자동 기록이 활성화되었습니다. 이동시간 기록 모드에서 동작합니다.', 'success');
+                showNotification('GPS 자동 기록이 활성화되었습니다. 오늘 일정의 이동시간을 자동으로 기록합니다.', 'success');
                 App.render(); // UI 업데이트
             } catch (error) {
                 let errorMsg = '위치 정보 접근 권한이 필요합니다.';
@@ -1713,11 +1817,26 @@ export const ActionHandlers = {
         showNotification(`출발 시 자동 문자 발송 기능이 ${isEnabled ? '활성화' : '비활성화'}되었습니다.`, 'info');
     },
 
+    toggleAutoNavigationOnDeparture(e, target) {
+        const isEnabled = target.checked;
+        App.state.isAutoNavigationOnDepartureEnabled = isEnabled;
+        App.services.storage.saveAutoNavigationOnDepartureEnabled(isEnabled);
+        showNotification(
+            isEnabled
+                ? '대리점 이탈 시 다음 대리점으로 길안내를 실행합니다. GPS 자동 기록과 기본 길안내 앱 설정이 필요합니다.'
+                : '대리점 이탈 시 자동 길안내가 비활성화되었습니다.',
+            'info'
+        );
+        App.render();
+    },
+
     // GPS 위치 업데이트 처리
     handleGpsUpdate(position) {
-        if (!App.state.isGpsAutoRecordEnabled || App.state.activeCorrectionCourseId === null) {
-            return;
+        if (!App.state.isGpsAutoRecordEnabled) return;
+        if (App.state.activeCorrectionCourseId === null) {
+            this.ensureGpsTravelTimeRecording();
         }
+        if (App.state.activeCorrectionCourseId === null) return;
 
         // GPS 정확도 체크 (150m 이상 오차 시 무시하여 신뢰도 확보)
         const accuracy = position.coords?.accuracy || 0;
@@ -1820,7 +1939,7 @@ export const ActionHandlers = {
                 // 현재 머물던 장소에서 나갈 때만 출발 처리
                 if (state.currentStep.type === 'depart' && state.currentStep.locationId === location.id) {
                     showNotification(`GPS: '${location.name}' 출발 자동 기록`, 'success');
-                    this.correctionDepart(null, mockTarget);
+                    this.correctionDepart(null, mockTarget, { gpsDetected: true });
                     App.state.lastActionTime[location.id] = { time: now, type: 'depart' };
                 }
 
@@ -1828,6 +1947,12 @@ export const ActionHandlers = {
                 App.state.geofenceStatus[location.id] = currentStatus;
             }
         });
+
+        if (App.state.isGpsAutoRecordEnabled && App.state.activeCorrectionCourseId === null) {
+            if (this.ensureGpsTravelTimeRecording()) {
+                App.render();
+            }
+        }
     },
 
     // 자동 백업 실행 로직
@@ -2730,6 +2855,7 @@ export const ActionHandlers = {
 
         if (preferredApp) {
             switch (preferredApp) {
+                case 'kakao-map':  return this.openKakaoMap();
                 case 'kakao-navi': return this.openKakaoNavi();
                 case 'naver-map':  return this.openNaverMap();
                 case 'tmap':       return this.openTmap();
@@ -2742,6 +2868,31 @@ export const ActionHandlers = {
         App.render();
     },
 
+    _completeNavigationLaunch() {
+        const pendingSms = App.state.pendingAutoDepartureSms;
+        const pendingSmsConfirmation = App.state.showSendDepartureSmsModal
+            ? {
+                agency: App.state.departureSmsData,
+                message: App.state.departureSmsMessage
+            }
+            : null;
+        App.state.pendingAutoDepartureSms = null;
+        this.closeAllModals();
+
+        if (pendingSmsConfirmation) {
+            App.state.departureSmsData = pendingSmsConfirmation.agency;
+            App.state.departureSmsMessage = pendingSmsConfirmation.message;
+            App.state.showSendDepartureSmsModal = true;
+            App.render();
+        }
+
+        if (pendingSms) {
+            setTimeout(() => {
+                this.sendDepartureSmsToNextStop(pendingSms.agency, pendingSms.message);
+            }, 1000);
+        }
+    },
+
     // 기본 앱 저장 헬퍼
     _savePreferredNavAppIfChecked(appName) {
         const checkbox = document.getElementById('always-use-nav-app');
@@ -2750,12 +2901,30 @@ export const ActionHandlers = {
             App.services.storage.savePreferredNavApp(appName);
             
             const appNames = {
+                'kakao-map': '카카오맵',
                 'kakao-navi': '카카오내비',
                 'naver-map': '네이버지도',
                 'tmap': 'TMAP',
                 'atlan': '아틀란'
             };
             showNotification(`기본 길안내 앱이 '${appNames[appName]}'(으)로 설정되었습니다.`, 'success');
+        }
+    },
+
+    // 카카오맵 길안내
+    openKakaoMap() {
+        this._savePreferredNavAppIfChecked('kakao-map');
+        const { destinationName, destinationAddress, destinationLat, destinationLon } = App.state.directionsInfo;
+        let url;
+        if (destinationLat && destinationLon) {
+            url = `kakaomap://route?ep=${destinationLat},${destinationLon}&by=CAR&eName=${encodeURIComponent(destinationName || '')}`;
+        } else if (destinationAddress) {
+            url = `kakaomap://search?q=${encodeURIComponent(destinationAddress)}`;
+        }
+
+        if (url) {
+            window.location.href = url;
+            this._completeNavigationLaunch();
         }
     },
 
@@ -2772,7 +2941,7 @@ export const ActionHandlers = {
         
         if (url) {
             window.location.href = url;
-            this.closeAllModals();
+            this._completeNavigationLaunch();
         }
     },
 
@@ -2789,7 +2958,7 @@ export const ActionHandlers = {
         
         if (url) {
             window.location.href = url;
-            this.closeAllModals();
+            this._completeNavigationLaunch();
         }
     },
 
@@ -2806,7 +2975,7 @@ export const ActionHandlers = {
 
         if (url) {
             window.location.href = url;
-            this.closeAllModals();
+            this._completeNavigationLaunch();
         }
     },
 
@@ -2823,7 +2992,7 @@ export const ActionHandlers = {
         
         if (url) {
             window.location.href = url;
-            this.closeAllModals();
+            this._completeNavigationLaunch();
         }
     },
     
@@ -2848,10 +3017,50 @@ export const ActionHandlers = {
             return;
         }
 
-        const message = '';
+        App.state.agencySmsData = { name: agency.name, phone: agency.phone };
+        App.state.showAgencySmsTimeModal = true;
+        App.render();
+    },
+
+    cancelAgencySmsTime() {
+        App.state.showAgencySmsTimeModal = false;
+        App.state.agencySmsData = null;
+        App.render();
+    },
+
+    continueAgencySms() {
+        const agency = App.state.agencySmsData;
+        if (!agency || !agency.phone) {
+            showNotification('문자를 보낼 대리점 전화번호를 확인할 수 없습니다.', 'error');
+            this.closeAllModals();
+            return;
+        }
+
+        const arrivalTime = document.getElementById('agency-sms-arrival-time')?.value || '';
+        let message = '';
+        if (arrivalTime) {
+            const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(arrivalTime);
+            if (!match) {
+                showNotification('올바른 도착 예정시간을 선택해 주세요.', 'error');
+                return;
+            }
+
+            const arrival = new Date();
+            arrival.setHours(Number(match[1]), Number(match[2]), 0, 0);
+            if (arrival.getTime() <= Date.now()) {
+                showNotification('도착 예정시간은 현재 시간보다 이후로 선택해 주세요.', 'error');
+                return;
+            }
+
+            message = `[배송알림] ${arrivalTime} 도착 예정입니다.`;
+        }
+
         const launched = this.openSmsComposer([agency.phone], message);
         if (launched) {
-            showNotification(`'${agency.name}'에게 문자앱을 열어 보냅니다. 내용을 직접 입력하세요.`, 'info');
+            App.state.showAgencySmsTimeModal = false;
+            App.state.agencySmsData = null;
+            App.render();
+            showNotification(`'${agency.name}'에게 문자앱을 엽니다. 내용을 확인 후 발송하세요.`, 'info');
         }
     },
 

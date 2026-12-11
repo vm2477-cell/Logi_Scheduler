@@ -303,9 +303,21 @@ export class Calculations {
     }
 
     // 총계 계산
-    static calculateTotals(stopsWithTimes) {
+    static calculateTotals(stopsWithTimes, travelTimes = {}) {
         // [Request 2] 총계 연산 값이 정상적인지 확인 (NaN 방지 및 실제 값 우선)
-        const totalTravelTime = stopsWithTimes.reduce((sum, stop) => sum + (Number(stop.travelTimeInSeconds) || 0), 0);
+        const scheduledTravelTime = stopsWithTimes.reduce((sum, stop) => sum + (Number(stop.travelTimeInSeconds) || 0), 0);
+        let lastRouteStop = null;
+        let previousGroupId = null;
+        stopsWithTimes.forEach(stop => {
+            if (!(Number(stop.agencyId) > 0)) return;
+            if (stop.groupId && stop.groupId === previousGroupId) return;
+            lastRouteStop = stop;
+            previousGroupId = stop.groupId || null;
+        });
+        const returnTravelTime = lastRouteStop
+            ? Number(this.getTravelTime(lastRouteStop.agencyId, this.ASAN_FACTORY.id, travelTimes))
+            : 0;
+        const totalTravelTime = scheduledTravelTime + (Number.isFinite(returnTravelTime) && returnTravelTime > 0 ? returnTravelTime * 60 : 0);
         // actualWorkTimeInSeconds가 계산된 최종 작업시간을 담고 있으므로 이를 합산합니다.
         const totalWorkTime = stopsWithTimes.reduce((sum, stop) => sum + (Number(stop.actualWorkTimeInSeconds) || 0), 0);
 
@@ -380,7 +392,8 @@ export class Calculations {
             const fromId = fullRouteIds[i];
             const toId = fullRouteIds[i + 1];
 
-            if (!fromId || !toId) continue;
+            if (fromId === null || fromId === undefined || fromId === '' ||
+                toId === null || toId === undefined || toId === '') continue;
 
             const fromRecord = recordedTimes[fromId];
             const toRecord = recordedTimes[toId];

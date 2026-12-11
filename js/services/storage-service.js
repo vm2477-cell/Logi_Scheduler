@@ -183,6 +183,14 @@ export class StorageService {
         return this._loadDeviceScopedJSON('showMessageArrivalTime', true);
     }
 
+    saveTimePickerQuickTimes(times) {
+        this._saveDeviceScopedJSON('timePickerQuickTimes', times);
+    }
+
+    loadTimePickerQuickTimes() {
+        return this._loadDeviceScopedJSON('timePickerQuickTimes', null);
+    }
+
     // 차계부
     async saveVehicleLog(logData) {
         const timestamp = new Date().toISOString();
@@ -307,6 +315,14 @@ export class StorageService {
     // 출발 시 자동 문자 발송 설정 로드
     loadAutoSmsOnDepartureEnabled() {
         return this._loadDeviceScopedJSON('autoSmsOnDepartureEnabled', true);
+    }
+
+    saveAutoNavigationOnDepartureEnabled(enabled) {
+        this._saveDeviceScopedJSON('autoNavigationOnDepartureEnabled', enabled);
+    }
+
+    loadAutoNavigationOnDepartureEnabled() {
+        return this._loadDeviceScopedJSON('autoNavigationOnDepartureEnabled', false);
     }
 
     // 보정 상태

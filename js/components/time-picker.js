@@ -3,14 +3,21 @@ export class TimePicker {
     static #activePicker = null;
     static #activeInput = null;
     static #activeCallback = null;
+    static #defaultQuickTimes = ['00:00', '06:00', '12:00', '18:00', '07:30', '08:00', '17:00', '24:00'];
 
     // 시간 선택 모달 표시
-    static show(inputElement, callback) {
+    static show(inputElement, callback, options = {}) {
         // 기존 모달이 있으면 닫기
         TimePicker.close();
 
         TimePicker.#activeInput = inputElement;
         TimePicker.#activeCallback = callback;
+        const savedQuickTimes = options.loadQuickTimes ? options.loadQuickTimes() : null;
+        let quickTimes = Array.isArray(savedQuickTimes) &&
+            savedQuickTimes.length === TimePicker.#defaultQuickTimes.length &&
+            savedQuickTimes.every(time => TimePicker.#isValidQuickTime(time))
+            ? savedQuickTimes
+            : [...TimePicker.#defaultQuickTimes];
 
         // 현재 값 파싱
         const currentValue = inputElement.value || '00:00';
@@ -60,15 +67,21 @@ export class TimePicker {
                 </div>
                 
                 <!-- 빠른 선택 버튼 -->
-                <div class="grid grid-cols-4 gap-2 mb-6">
-                    <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="00:00">00:00</button>
-                    <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="06:00">06:00</button>
-                    <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="12:00">12:00</button>
-                    <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="18:00">18:00</button>
-                    <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="07:30">07:30</button>
-                    <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="08:00">08:00</button>
-                    <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="17:00">17:00</button>
-                    <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="24:00">24:00</button>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">빠른 선택</span>
+                    <button class="quick-time-edit-toggle text-sm text-indigo-600 dark:text-indigo-400 hover:underline">시간 수정</button>
+                </div>
+                <div class="quick-time-buttons grid grid-cols-4 gap-2 mb-3"></div>
+                <div class="quick-time-editor hidden mb-6">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">빠른 선택 버튼에 표시할 시간을 입력하세요. 24:00도 입력할 수 있습니다.</p>
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        ${TimePicker.#renderQuickTimeInputs(quickTimes)}
+                    </div>
+                    <p class="quick-time-error hidden text-sm text-red-600 dark:text-red-400 mb-2" role="alert"></p>
+                    <div class="flex justify-end gap-2">
+                        <button class="quick-time-cancel-edit bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 px-3 py-2 rounded hover:bg-gray-300 dark:hover:bg-gray-500">취소</button>
+                        <button class="quick-time-save bg-indigo-600 text-white px-3 py-2 rounded hover:bg-indigo-700">저장</button>
+                    </div>
                 </div>
                 
                 <div class="flex justify-end gap-3">
@@ -90,7 +103,12 @@ export class TimePicker {
         const minuteDown = modal.querySelector('.time-minute-down');
         const cancelBtn = modal.querySelector('.time-picker-cancel');
         const confirmBtn = modal.querySelector('.time-picker-confirm');
-        const quickBtns = modal.querySelectorAll('.quick-time-btn');
+        const quickTimeButtons = modal.querySelector('.quick-time-buttons');
+        const quickTimeEditor = modal.querySelector('.quick-time-editor');
+        const quickTimeEditToggle = modal.querySelector('.quick-time-edit-toggle');
+        const quickTimeError = modal.querySelector('.quick-time-error');
+
+        quickTimeButtons.innerHTML = TimePicker.#renderQuickTimeButtons(quickTimes);
 
         // 시간 증가/감소
         hourUp.addEventListener('click', () => {
@@ -118,14 +136,67 @@ export class TimePicker {
             minuteInput.value = value;
         });
 
-        // 빠른 선택 버튼
-        quickBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const time = btn.dataset.time;
+        modal.addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            if (!button) return;
+
+            if (button.classList.contains('quick-time-btn')) {
+                const time = button.dataset.time;
                 const [h, m] = time.split(':').map(Number);
                 hourInput.value = h;
                 minuteInput.value = m;
-            });
+                return;
+            }
+
+            if (button === quickTimeEditToggle) {
+                const isOpening = quickTimeEditor.classList.contains('hidden');
+                quickTimeEditor.classList.toggle('hidden');
+                quickTimeEditToggle.textContent = isOpening ? '편집 닫기' : '시간 수정';
+                if (!isOpening) {
+                    quickTimeEditor.querySelectorAll('[data-quick-time-index]').forEach((input, index) => {
+                        input.value = quickTimes[index];
+                    });
+                    quickTimeError.classList.add('hidden');
+                }
+                return;
+            }
+
+            if (button.classList.contains('quick-time-cancel-edit')) {
+                quickTimeEditor.querySelectorAll('[data-quick-time-index]').forEach((input, index) => {
+                    input.value = quickTimes[index];
+                });
+                quickTimeError.classList.add('hidden');
+                quickTimeEditor.classList.add('hidden');
+                quickTimeEditToggle.textContent = '시간 수정';
+                return;
+            }
+
+            if (button.classList.contains('quick-time-save')) {
+                const updatedTimes = [...quickTimeEditor.querySelectorAll('[data-quick-time-index]')]
+                    .map(input => input.value.trim());
+                if (updatedTimes.length !== TimePicker.#defaultQuickTimes.length ||
+                    !updatedTimes.every(time => TimePicker.#isValidQuickTime(time))) {
+                    quickTimeError.textContent = '각 항목을 HH:MM 형식으로 입력하세요. (00:00~23:59 또는 24:00)';
+                    quickTimeError.classList.remove('hidden');
+                    return;
+                }
+
+                try {
+                    if (options.saveQuickTimes) options.saveQuickTimes(updatedTimes);
+                } catch (error) {
+                    console.error('빠른 선택 시간 저장 실패:', error);
+                    quickTimeError.textContent = '시간 설정을 저장하지 못했습니다. 다시 시도해 주세요.';
+                    quickTimeError.classList.remove('hidden');
+                    if (options.onSaveError) options.onSaveError(error);
+                    return;
+                }
+
+                quickTimes = updatedTimes;
+                quickTimeButtons.innerHTML = TimePicker.#renderQuickTimeButtons(quickTimes);
+                quickTimeEditor.classList.add('hidden');
+                quickTimeEditToggle.textContent = '시간 수정';
+                quickTimeError.classList.add('hidden');
+            }
         });
 
         // 취소
@@ -165,6 +236,30 @@ export class TimePicker {
         const h = Math.min(Math.max(hours, 0), 24);
         const m = Math.min(Math.max(minutes, 0), 59);
         return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    static #isValidQuickTime(time) {
+        if (typeof time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+            return time === '24:00';
+        }
+        return true;
+    }
+
+    static #renderQuickTimeButtons(times) {
+        return times.map(time => `
+            <button class="quick-time-btn bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-sm py-2 rounded text-gray-700 dark:text-gray-300" data-time="${time}">${time}</button>
+        `).join('');
+    }
+
+    static #renderQuickTimeInputs(times) {
+        return times.map((time, index) => `
+            <label class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                <span>${index + 1}.</span>
+                <input type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM"
+                       data-quick-time-index="${index}" value="${time}"
+                       class="w-full p-2 text-center border rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+            </label>
+        `).join('');
     }
 
     // 모달 닫기

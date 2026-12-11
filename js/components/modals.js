@@ -11,6 +11,7 @@ export class Modals {
             ${this.#renderRestoreModal()}
             ${this.#renderCorrectionModal()}
             ${this.#renderSendSmsModal()}
+            ${this.#renderAgencySmsTimeModal()}
             ${this.#renderSendDepartureSmsModal()}
             ${this.#renderApplyCameraDataModal()}
             ${this.#renderDirectionsModal()}
@@ -406,6 +407,28 @@ export class Modals {
         });
     }
 
+    static #renderAgencySmsTimeModal() {
+        if (!App.state.showAgencySmsTimeModal || !App.state.agencySmsData) return '';
+
+        const now = new Date();
+        const minTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        return this.#createModal({
+            show: true,
+            title: '도착 예정시간 입력',
+            textAlign: 'text-left',
+            body: `
+                <p class="mb-3">도착 예정시간을 선택하세요. 시간을 입력하지 않고 다음을 누르면 빈 문자로 열립니다.</p>
+                <label for="agency-sms-arrival-time" class="block text-sm font-medium mb-1">도착 예정시간</label>
+                <input type="time" id="agency-sms-arrival-time" min="${minTime}" class="w-full p-2 border rounded bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+            `,
+            buttons: [
+                { class: 'bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-gray-200 px-4 py-2 rounded hover:bg-gray-400 dark:hover:bg-gray-500', text: '취소', action: 'cancel-agency-sms-time' },
+                { class: 'bg-indigo-500 text-white px-4 py-2 rounded hover:bg-indigo-600', text: '다음', action: 'continue-agency-sms' }
+            ]
+        });
+    }
+
     static #renderHardReloadModal() {
         return this.#createModal({
             show: App.state.showHardReloadModal,
@@ -442,7 +465,8 @@ export class Modals {
                     <label for="always-use-nav-app" class="ml-2 block text-sm text-gray-900 dark:text-gray-200">항상 이 앱 사용</label>
                 </div>
             `,
-            buttons: [ // 카카오맵 -> 카카오내비 변경
+            buttons: [
+                { class: 'w-full bg-yellow-300 text-black font-bold py-3 rounded-lg hover:bg-yellow-400 transition-colors', text: '카카오맵', action: 'open-kakao-map' },
                 { class: 'w-full bg-yellow-400 text-black font-bold py-3 rounded-lg hover:bg-yellow-500 transition-colors', text: '카카오내비', action: 'open-kakao-navi' },
                 { class: 'w-full bg-green-500 text-white font-bold py-3 rounded-lg hover:bg-green-600 transition-colors', text: '네이버지도', action: 'open-naver-map' },
                 { class: 'w-full bg-red-500 text-white font-bold py-3 rounded-lg hover:bg-red-600 transition-colors', text: 'TMAP', action: 'open-tmap' },

@@ -410,6 +410,7 @@ export const App = {
         
         // 자동화 설정 로드
         this.state.isAutoSmsOnDepartureEnabled = this.services.storage.loadAutoSmsOnDepartureEnabled();
+        this.state.isAutoNavigationOnDepartureEnabled = this.services.storage.loadAutoNavigationOnDepartureEnabled();
         this.state.isGpsAutoRecordEnabled = this.services.storage.loadGpsAutoRecordEnabled();
         
         // 차계부 데이터 로드
@@ -553,6 +554,8 @@ export const App = {
             this.state.gpsWatcherId = watcherId;
             console.log('GPS 자동 기록 감시 시작됨');
             this.requestWakeLock();
+            this.actions?.ensureGpsTravelTimeRecording();
+            this.render();
         } catch (error) {
             console.error('GPS 시작 실패:', error);
             this.state.isGpsAutoRecordEnabled = false;
@@ -669,6 +672,11 @@ export const App = {
             return;
         }
 
+        if (this.state.isGpsAutoRecordEnabled &&
+            courseIdsInSchedule.some(courseId => !this.state.courseCompletionStatus[courseId])) {
+            return;
+        }
+
         const hasStartedRoute = this.state.editableStops.some(stop =>
             stop.manualArrivalTime ||
             stop.manualDepartureTime ||
@@ -696,6 +704,7 @@ export const App = {
     render() {
         try {
             this.maybeAutoCompleteSchedule();
+            this.actions?.ensureGpsTravelTimeRecording();
 
             // 뷰 모드나 UI 구조에 영향을 주는 핵심 상태가 변경되었을 때 전체 컨테이너를 다시 그림
             const isManagerToggled = this._lastCourseManagerState !== this.state.isCourseManagerOpen;
@@ -1193,7 +1202,9 @@ export const App = {
                 }
                 
                 // 유효한 기록이 있는지 확인 (실제로 기록된 시간이 있는 경우만 복원)
-                const hasValidRecords = Object.values(savedCorrectionState.recordedTimes || {}).some(time => time && time > 0);
+                const hasValidRecords = Object.values(savedCorrectionState.recordedTimes || {}).some(record =>
+                    record && (record.arrival || record.departure)
+                );
                 
                 if (hasValidRecords) {
                     const courseId = savedCorrectionState.courseId;

@@ -5,6 +5,7 @@ export class SystemTab {
         return `
             ${this.#renderCloudBackupSettings()}
             ${this.#renderAutomationSettings()}
+            ${this.#renderNavigationAppSettings()}
             ${this.#renderUpdateSettings()}
             ${this.#renderFontSizeSettings()}
             ${this.#renderSupabaseSettings()}
@@ -40,7 +41,7 @@ export class SystemTab {
         return `
             <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg shadow-inner space-y-4">
                 <h3 class="text-lg font-bold">자동화 설정</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">GPS 자동 기록 등 자동화 기능을 설정합니다.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">GPS 자동 기록이 켜져 있으면 오늘 일정의 이동시간을 기록하고, 대리점 이탈 시 다음 동작을 자동화합니다.</p>
 
                 <div class="flex items-center justify-between">
                     <div>
@@ -67,6 +68,38 @@ export class SystemTab {
                         <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
                     </label>
                 </div>
+
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">대리점 이탈 시 자동 길안내:</span>
+                        <span class="ml-2 text-xs ${App.state.isAutoNavigationOnDepartureEnabled ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}">
+                            ${App.state.isAutoNavigationOnDepartureEnabled ? '활성화됨' : '비활성화'}
+                        </span>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">GPS 자동 기록과 기본 길안내 앱 설정이 필요합니다. 출발문자 자동발송도 켜져 있으면 길안내 실행 후 문자앱을 엽니다.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="auto-navigation-departure-toggle" data-action="toggle-auto-navigation-on-departure" class="sr-only peer" ${App.state.isAutoNavigationOnDepartureEnabled ? 'checked' : ''}>
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+            </div>
+        `;
+    }
+
+    static #renderNavigationAppSettings() {
+        return `
+            <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg shadow-inner space-y-3">
+                <h3 class="text-lg font-bold">내비게이션 앱 설정</h3>
+                <label for="preferred-nav-app" class="block text-sm font-medium text-gray-700 dark:text-gray-300">기본 길안내 앱</label>
+                <select id="preferred-nav-app" class="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 rounded-md shadow-sm p-2 text-sm text-gray-900 dark:text-gray-200">
+                    <option value="prompt" ${!App.state.preferredNavApp || App.state.preferredNavApp === 'prompt' ? 'selected' : ''}>앱 선택창 표시</option>
+                    <option value="kakao-map" ${App.state.preferredNavApp === 'kakao-map' ? 'selected' : ''}>카카오맵</option>
+                    <option value="kakao-navi" ${App.state.preferredNavApp === 'kakao-navi' ? 'selected' : ''}>카카오내비</option>
+                    <option value="naver-map" ${App.state.preferredNavApp === 'naver-map' ? 'selected' : ''}>네이버지도</option>
+                    <option value="tmap" ${App.state.preferredNavApp === 'tmap' ? 'selected' : ''}>TMAP</option>
+                    <option value="atlan" ${App.state.preferredNavApp === 'atlan' ? 'selected' : ''}>아틀란</option>
+                </select>
+                <p class="text-xs text-gray-500 dark:text-gray-400">자동 길안내를 사용하려면 기본 앱을 선택하세요.</p>
             </div>
         `;
     }
