@@ -983,6 +983,7 @@ export const ActionHandlers = {
             coursePriorities: {}, // 코스별 우선순위 필드 추가
             palletMethod: 'manual',
             unloadingDoor: 'rear',
+            palletSlipIssued: false,
             address: '',
             phone: '',
             memo: '',
@@ -2948,6 +2949,7 @@ export const ActionHandlers = {
         cleaned.latitude = data.latitude ? parseFloat(data.latitude) : null;
         cleaned.longitude = data.longitude ? parseFloat(data.longitude) : null;
         cleaned.geofenceRadius = parseInt(data.geofenceRadius, 10) || 20;
+        cleaned.palletSlipIssued = data.palletSlipIssued === true || data.palletSlipIssued === 'true' || data.palletSlipIssued === 'on' || data.palletSlipIssued === 1;
 
         // coursePriorities 정리
         const cleanPriorities = {};

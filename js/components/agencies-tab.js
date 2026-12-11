@@ -214,12 +214,18 @@ export class AgenciesTab {
                             </select>
                         </div>
                     </div>
-                    <div>
-                        <label class="font-bold text-xs">하차위치</label>
-                        <select name="unloadingDoor" class="${inputClass}">
-                            <option value="rear" ${data.unloadingDoor === 'rear' ? 'selected' : ''}>뒷문</option>
-                            <option value="side" ${data.unloadingDoor === 'side' ? 'selected' : ''}>옆문</option>
-                        </select>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="font-bold text-xs">하차시 문위치</label>
+                            <select name="unloadingDoor" class="${inputClass}">
+                                <option value="rear" ${data.unloadingDoor === 'rear' ? 'selected' : ''}>뒷문</option>
+                                <option value="side" ${data.unloadingDoor === 'side' ? 'selected' : ''}>옆문</option>
+                            </select>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs font-bold">
+                            <input type="checkbox" name="palletSlipIssued" ${data.palletSlipIssued === true || data.palletSlipIssued === 'true' || data.palletSlipIssued === 'on' ? 'checked' : ''} class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                            파레트 이동전표 발행
+                        </label>
                     </div>
                     <div>
                         <label class="font-bold text-xs">주소</label>

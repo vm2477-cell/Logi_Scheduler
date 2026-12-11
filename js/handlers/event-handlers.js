@@ -181,6 +181,11 @@ function handleFormSubmit(e) {
 // 입력 변경 이벤트 핸들러
 function handleInputChange(e) {
     const target = e.target;
+
+    if (target.name === 'palletSlipIssued' && target.closest('[data-editing-row="true"]') && App.state.editingAgencyData) {
+        App.state.editingAgencyData.palletSlipIssued = target.checked;
+        return;
+    }
     
     // 체크박스인 경우 change 이벤트에서도 data-action 처리
     if (target.type === 'checkbox' && target.dataset.action) {
@@ -243,6 +248,9 @@ function handleInputChange(e) {
     // 코스 선택 (에이전시 편집)
     else if (target.closest('#agency-course-selector-list') && target.name === 'courseIds') {
         handleAgencyCourseSelection(target);
+    }
+    else if (target.closest('[data-editing-row="true"]') && App.state.editingAgencyData && target.name && target.name !== 'courseIds') {
+        handleAgencyEditingInput(target);
     }
 }
 
@@ -408,7 +416,7 @@ function handleModalInput(e) {
         }
 
         if (property) {
-            App.state.agencyToEdit[property] = target.value;
+            App.state.agencyToEdit[property] = target.type === 'checkbox' ? target.checked : target.value;
             // App.render()를 제거하여 타이핑 중 포커스 유지
         }
     }
@@ -420,6 +428,12 @@ function handleModalChange(e) {
     // 모달 편집 코스 선택
     if (target.name === 'courseIds' && target.closest('#edit-agency-courses')) {
         handleModalAgencyCourseSelection(target);
+        return;
+    }
+
+    const agencyEditModal = target.closest('.modal-overlay form[data-action="save-agency-changes"]');
+    if (agencyEditModal && App.state.agencyToEdit && target.name) {
+        App.state.agencyToEdit[target.name] = target.type === 'checkbox' ? target.checked : target.value;
     }
 }
 
@@ -760,7 +774,12 @@ function handleGlobalFontSizeSlider(target) {
 }
 
 function handleAgencyEditingInput(target) {
-    if (target.name === 'courseIds') return; // 코스 체크박스는 'change' 이벤트에서 별도 처리
+    if (target.name === 'courseIds') return;
+
+    if (target.type === 'checkbox') {
+        App.state.editingAgencyData[target.name] = target.checked;
+        return;
+    }
 
     if (target.name === 'unavailableTimes') {
         const formatted = App.utils.formatTimeRangeInput(target.value);

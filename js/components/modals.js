@@ -115,18 +115,26 @@ export class Modals {
                     <input type="tel" id="edit-agency-phone" name="phone" value="${agency.phone || ''}" class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                 </div>
                 <div>
-                    <label for="edit-agency-unloading-method" class="block text-sm font-medium text-gray-700 dark:text-gray-300">하차방법</label>
-                    <select id="edit-agency-unloading-method" name="unloadingMethod" class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                        <option value="수작업" ${agency.unloadingMethod === '수작업' ? 'selected' : ''}>수작업</option>
-                        <option value="지게차" ${agency.unloadingMethod === '지게차' ? 'selected' : ''}>지게차</option>
+                    <label for="edit-agency-pallet-method" class="block text-sm font-medium text-gray-700 dark:text-gray-300">파레트 하차방법</label>
+                    <select id="edit-agency-pallet-method" name="palletMethod" class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <option value="manual" ${agency.palletMethod === 'manual' || (!agency.palletMethod && agency.unloadingMethod !== '지게차') ? 'selected' : ''}>수작업</option>
+                        <option value="forklift" ${agency.palletMethod === 'forklift' || agency.unloadingMethod === '지게차' ? 'selected' : ''}>지게차</option>
                     </select>
                 </div>
                 <div>
                     <label for="edit-agency-door-location" class="block text-sm font-medium text-gray-700 dark:text-gray-300">하차시 문위치</label>
-                    <select id="edit-agency-door-location" name="doorLocation" class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                        <option value="옆문" ${agency.doorLocation === '옆문' ? 'selected' : ''}>옆문</option>
-                        <option value="뒷문" ${agency.doorLocation === '뒷문' ? 'selected' : ''}>뒷문</option>
+                    <select id="edit-agency-door-location" name="unloadingDoor" class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <option value="rear" ${agency.unloadingDoor === 'rear' || (!agency.unloadingDoor && agency.doorLocation !== '옆문') ? 'selected' : ''}>뒷문</option>
+                        <option value="side" ${agency.unloadingDoor === 'side' || agency.doorLocation === '옆문' ? 'selected' : ''}>옆문</option>
                     </select>
+                </div>
+                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                    <input type="checkbox" name="palletSlipIssued" ${agency.palletSlipIssued === true || agency.palletSlipIssued === 'true' || agency.palletSlipIssued === 'on' ? 'checked' : ''} class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                    파레트 이동전표 발행
+                </label>
+                <div>
+                    <label for="edit-agency-unavailable-times" class="block text-sm font-medium text-gray-700 dark:text-gray-300">납품 불가시간</label>
+                    <input type="text" id="edit-agency-unavailable-times" name="unavailableTimes" value="${agency.unavailableTimes || ''}" placeholder="예: 12:00-13:00, 15:00-16:00" class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">코스</label>
