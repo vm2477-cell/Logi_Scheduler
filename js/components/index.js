@@ -17,6 +17,7 @@ import { SystemTab } from './system-tab.js';
 import { Modals } from './modals.js';
 import { Notifications, showNotification, updateNotification } from './notifications.js';
 import { TimePicker } from './time-picker.js';
+import { applyResponsiveFontSize } from '../utils/responsive-font-size.js';
 
 // Re-export for external use
 export { CourseManager, CourseFilter, ScheduleTable, AgencySelector, MessagePreview, AgenciesTab, CoursesTab, DriversTab, SystemTab, Modals, Notifications, showNotification, updateNotification, TimePicker };
@@ -67,7 +68,7 @@ export function updateAllComponents() {
 // 컴포넌트 초기화
 export function initializeComponents() {
     // 글로벌 폰트 크기 적용
-    document.documentElement.style.fontSize = `${App.state.globalFontSize}%`;
+    applyResponsiveFontSize(document.documentElement, App.state.globalFontSize);
 
     // 강제 새로고침 버튼 추가
     // 페이지의 첫번째 H1 태그를 앱의 메인 타이틀로 간주합니다.

@@ -8,6 +8,7 @@ import { App } from '../app.js';
 import { showNotification as _showNotification, AgencySelector, TimePicker, SystemTab } from '../components/index.js';
 import { versionManager } from '../utils/version-manager.js';
 import { SupabaseStorageService } from '../services/supabase-storage-service.js';
+import { applyResponsiveFontSize } from '../utils/responsive-font-size.js';
 
 const showNotification = (message, type = 'info', duration = 10000) => {
     _showNotification(message, type, duration);
@@ -105,7 +106,7 @@ export const ActionHandlers = {
                     if (iframe.contentDocument && iframe.contentDocument.documentElement) {
                         // 1. 폰트 크기 적용
                         const fontSize = App.state.globalFontSize || 100;
-                        iframe.contentDocument.documentElement.style.fontSize = `${fontSize}%`;
+                        applyResponsiveFontSize(iframe.contentDocument.documentElement, fontSize);
                         console.log('폰트 크기 동기화:', fontSize, '%');
                         
                         // 2. 기사 목록 업데이트
@@ -445,13 +446,13 @@ export const ActionHandlers = {
         const newSize = App.services.storage.normalizeGlobalFontSize(App.state.globalFontSize + amount);
         App.state.globalFontSize = newSize;
         App.services.storage.saveGlobalFontSize(newSize.toString());
-        document.documentElement.style.fontSize = `${newSize}%`;
+        applyResponsiveFontSize(document.documentElement, newSize);
         
         // 파일 분석 탭(iframe)에도 적용
         const iframe = document.querySelector('iframe[title="파일 분석"]');
         if (iframe && iframe.contentDocument) {
             try {
-                iframe.contentDocument.documentElement.style.fontSize = `${newSize}%`;
+                applyResponsiveFontSize(iframe.contentDocument.documentElement, newSize);
             } catch (error) {
                 console.error("파일 분석 iframe에 폰트 크기를 적용하는 중 오류 발생:", error);
             }
@@ -4198,13 +4199,13 @@ export const ActionHandlers = {
     applyGlobalFontSize() {
         const newSize = App.services.storage.normalizeGlobalFontSize(App.state.globalFontSize);
         App.state.globalFontSize = newSize;
-        document.documentElement.style.fontSize = `${newSize}%`;
+        applyResponsiveFontSize(document.documentElement, newSize);
 
         // 파일 분석 탭(iframe)에도 적용
         const iframe = document.querySelector('iframe[title="파일 분석"]');
         if (iframe && iframe.contentDocument) {
             try {
-                iframe.contentDocument.documentElement.style.fontSize = `${newSize}%`;
+                applyResponsiveFontSize(iframe.contentDocument.documentElement, newSize);
             } catch (error) {
                 console.error("파일 분석 iframe에 폰트 크기를 적용하는 중 오류 발생:", error);
             }

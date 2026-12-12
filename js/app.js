@@ -9,6 +9,7 @@ import { SupabaseStorageService } from './services/supabase-storage-service.js';
 import { Helpers } from './utils/helpers.js';
 import { versionManager } from './utils/version-manager.js';
 import { Calculations } from './utils/calculations.js';
+import { applyResponsiveFontSize } from './utils/responsive-font-size.js';
 import { 
     // Supabase 관련 함수는 ./supabase.js에서 직접 가져옵니다.
     // ScheduleView는 ./views/index.js에서 가져옵니다.
@@ -300,7 +301,7 @@ export const App = {
             initializeComponents();
 
             // 글로벌 폰트 크기 적용
-            document.documentElement.style.fontSize = `${this.state.globalFontSize}%`;
+            applyResponsiveFontSize(document.documentElement, this.state.globalFontSize);
 
             // 이벤트 핸들러 설정
             await this.initEventHandling();

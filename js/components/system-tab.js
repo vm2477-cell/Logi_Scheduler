@@ -149,7 +149,7 @@ export class SystemTab {
         return `
             <div class="p-4 bg-gray-50 dark:bg-gray-900/50 rounded-lg shadow-inner space-y-4">
                 <h3 class="text-lg font-bold">폰트 크기 조절</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">앱 전체의 폰트 크기를 조절합니다.</p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">화면 크기에 따라 기본 글꼴이 자동 조절되며, 이 설정으로 전체 크기를 추가 조정합니다.</p>
                 
                 <div class="flex items-center space-x-4">
                     <button data-action="decrease-global-font-size" class="bg-gray-500 text-white px-4 py-2 rounded text-sm hover:bg-gray-600">-</button>

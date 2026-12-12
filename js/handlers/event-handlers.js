@@ -1,5 +1,6 @@
 import { App } from '../app.js';
 import { showNotification, AgenciesTab, CourseManager, AgencySelector, SystemTab, CoursesTab, Modals } from '../components/index.js';
+import { applyResponsiveFontSize } from '../utils/responsive-font-size.js';
 
 export function initEventHandlers() {
     const appContainer = document.getElementById('app');
@@ -730,13 +731,13 @@ function handleGlobalFontSizeSlider(target) {
     const newSize = App.services.storage.normalizeGlobalFontSize(target.value);
     target.value = String(newSize);
     App.state.globalFontSize = newSize;
-    document.documentElement.style.fontSize = `${newSize}%`;
+    applyResponsiveFontSize(document.documentElement, newSize);
 
     // 파일 분석 탭(iframe)에도 적용
     const iframe = document.querySelector('iframe[title="파일 분석"]');
     if (iframe && iframe.contentDocument) {
         try {
-            iframe.contentDocument.documentElement.style.fontSize = `${newSize}%`;
+            applyResponsiveFontSize(iframe.contentDocument.documentElement, newSize);
         } catch (error) {
             console.error("파일 분석 iframe에 폰트 크기를 적용하는 중 오류 발생:", error);
         }
