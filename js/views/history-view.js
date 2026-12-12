@@ -144,10 +144,10 @@ export class HistoryView {
                         <p class="font-semibold text-indigo-800 dark:text-indigo-200 mb-2">당일 코스 특이사항</p>
                         <div class="space-y-2">
                             ${schedule.courseNotes.map(note => `
-                                <p class="whitespace-pre-wrap break-words text-sm text-gray-700 dark:text-gray-300">
-                                    <span class="font-semibold">${App.utils.escapeHtml(note.courseName)}:</span>
-                                    ${App.utils.escapeHtml(note.text)}
-                                </p>
+                                <div class="text-sm text-gray-700 dark:text-gray-300">
+                                    <span class="block font-semibold">${App.utils.escapeHtml(note.courseName)}</span>
+                                    <p class="whitespace-pre-wrap break-words">${App.utils.escapeHtml(note.text)}</p>
+                                </div>
                             `).join('')}
                         </div>
                     </div>
