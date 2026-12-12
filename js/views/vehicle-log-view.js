@@ -202,27 +202,32 @@ export class VehicleLogView {
                 ${App.state.showVehicleLogMonthPickerModal ? `
                     ${(() => {
                         const now = new Date();
-                        const currentYear = now.getFullYear();
-                        const months = [];
-                        
-                        // 지난 12개월 + 현재월 + 미래 12개월 = 총 25개월
-                        for (let i = -12; i <= 12; i++) {
-                            const date = new Date(currentYear, now.getMonth() + i, 1);
-                            months.push({
-                                year: date.getFullYear(),
-                                month: date.getMonth() + 1,
-                                label: date.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' })
+                        const availableMonths = new Map();
+                        const addMonth = (year, month) => {
+                            const key = `${year}-${String(month).padStart(2, '0')}`;
+                            availableMonths.set(key, {
+                                key,
+                                label: `${year}년 ${month}월`
                             });
-                        }
+                        };
+
+                        addMonth(now.getFullYear(), now.getMonth() + 1);
+                        App.state.vehicleLog.mileage.forEach(record => {
+                            const recordDate = new Date(record.date);
+                            if (!Number.isNaN(recordDate.getTime())) {
+                                addMonth(recordDate.getFullYear(), recordDate.getMonth() + 1);
+                            }
+                        });
+                        const months = [...availableMonths.values()].sort((a, b) => b.key.localeCompare(a.key));
                         
                         return `
                             <div class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end sm:items-center justify-center" data-action="close-vehicle-log-month-picker-modal">
                                 <div class="bg-white dark:bg-gray-800 w-full sm:w-96 sm:rounded-lg rounded-t-lg p-4 sm:p-6 shadow-lg">
                                     <h4 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">월 선택</h4>
-                                    <div class="space-y-2 max-h-64 overflow-y-auto">
+                                    <div class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto">
                                         ${months.map(m => `
-                                            <button data-action="select-vehicle-log-specific-month" data-year="${m.year}" data-month="${String(m.month).padStart(2, '0')}"
-                                                    class="w-full p-3 text-left bg-gray-100 dark:bg-gray-700 hover:bg-indigo-100 dark:hover:bg-indigo-900 rounded-md text-gray-800 dark:text-gray-200 font-medium transition-colors min-h-[44px]">
+                                            <button data-action="select-vehicle-log-specific-month" data-year="${m.key.split('-')[0]}" data-month="${m.key.split('-')[1]}"
+                                                    class="w-full p-3 text-center ${App.state.selectedVehicleLogMonth === m.key ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-indigo-100 dark:hover:bg-indigo-900'} rounded-md font-medium transition-colors min-h-[44px]">
                                                 ${m.label}
                                             </button>
                                         `).join('')}
@@ -241,27 +246,24 @@ export class VehicleLogView {
                 ${App.state.showVehicleLogYearPickerModal ? `
                     ${(() => {
                         const now = new Date();
-                        const currentYear = now.getFullYear();
-                        const years = [];
-                        
-                        // 지난 10년 + 현재년 + 미래 5년 = 총 16년
-                        for (let i = -10; i <= 5; i++) {
-                            const year = currentYear + i;
-                            years.push({
-                                year: year,
-                                label: `${year}년`
-                            });
-                        }
+                        const availableYears = new Set([now.getFullYear()]);
+                        App.state.vehicleLog.mileage.forEach(record => {
+                            const recordDate = new Date(record.date);
+                            if (!Number.isNaN(recordDate.getTime())) {
+                                availableYears.add(recordDate.getFullYear());
+                            }
+                        });
+                        const years = [...availableYears].sort((a, b) => b - a);
                         
                         return `
                             <div class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end sm:items-center justify-center" data-action="close-vehicle-log-year-picker-modal">
                                 <div class="bg-white dark:bg-gray-800 w-full sm:w-96 sm:rounded-lg rounded-t-lg p-4 sm:p-6 shadow-lg">
                                     <h4 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">년 선택</h4>
-                                    <div class="space-y-2 max-h-64 overflow-y-auto">
-                                        ${years.map(y => `
-                                            <button data-action="select-vehicle-log-specific-year" data-year="${y.year}"
-                                                    class="w-full p-3 text-left bg-gray-100 dark:bg-gray-700 hover:bg-indigo-100 dark:hover:bg-indigo-900 rounded-md text-gray-800 dark:text-gray-200 font-medium transition-colors min-h-[44px]">
-                                                ${y.label}
+                                    <div class="grid grid-cols-3 gap-2 max-h-64 overflow-y-auto">
+                                        ${years.map(year => `
+                                            <button data-action="select-vehicle-log-specific-year" data-year="${year}"
+                                                    class="w-full p-3 text-center ${App.state.selectedVehicleLogMonth === `year-${year}` ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-indigo-100 dark:hover:bg-indigo-900'} rounded-md font-medium transition-colors min-h-[44px]">
+                                                ${year}년
                                             </button>
                                         `).join('')}
                                     </div>
@@ -322,7 +324,10 @@ export class VehicleLogView {
                 </div>
 
                 <!-- 주행 기록 목록 -->
-                <div class="overflow-x-auto mb-6 sm:mb-8 shadow-md rounded-lg">
+                <div class="lg:hidden space-y-3 mb-6 sm:mb-8">
+                    ${this.renderMileageCards(currentMonthRecords)}
+                </div>
+                <div class="hidden lg:block overflow-x-auto mb-6 sm:mb-8 shadow-md rounded-lg">
                     <table class="min-w-full bg-white dark:bg-gray-800 overflow-hidden">
                         <thead>
                             <tr>
@@ -394,7 +399,10 @@ export class VehicleLogView {
                 </div>
 
                 <!-- 정비 기록 목록 -->
-                <div class="overflow-x-auto mb-6 sm:mb-8 shadow-md rounded-lg">
+                <div class="lg:hidden space-y-3 mb-6 sm:mb-8">
+                    ${this.renderMaintenanceCards()}
+                </div>
+                <div class="hidden lg:block overflow-x-auto mb-6 sm:mb-8 shadow-md rounded-lg">
                     <table class="min-w-full bg-white dark:bg-gray-800 overflow-hidden">
                         <thead>
                             <tr>
@@ -532,6 +540,108 @@ export class VehicleLogView {
         }).join('');
     }
 
+    static renderMileageCards(records) {
+        const allRecordsSorted = [...App.state.vehicleLog.mileage].sort((a, b) => new Date(a.date) - new Date(b.date));
+        const dailyDistanceMap = new Map();
+
+        for (let i = 0; i < allRecordsSorted.length; i++) {
+            const currentRecord = allRecordsSorted[i];
+            const previousRecord = allRecordsSorted[i - 1];
+            dailyDistanceMap.set(
+                currentRecord.id,
+                previousRecord ? currentRecord.value - previousRecord.value : 0
+            );
+        }
+
+        const sortedRecords = [...records].sort((a, b) => new Date(b.date) - new Date(a.date));
+        if (sortedRecords.length === 0) {
+            return '<p class="rounded-lg bg-white dark:bg-gray-800 p-4 text-center text-gray-500 dark:text-gray-400">주행 기록이 없습니다.</p>';
+        }
+
+        return sortedRecords.map(record => {
+            const isEditing = App.state.editingMileageId === record.id;
+            const displayRecord = isEditing ? App.state.editingMileageData : record;
+            const dailyDistance = dailyDistanceMap.get(record.id) || 0;
+            const fuelPricePerLiter = displayRecord.fuelPricePerLiter ?? (
+                displayRecord.fuelAmount > 0 && displayRecord.fuelCost != null
+                    ? Math.round(displayRecord.fuelCost / displayRecord.fuelAmount)
+                    : null
+            );
+
+            if (isEditing) {
+                return `
+                    <article class="rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-800 p-3 shadow-sm space-y-3" data-editing-mileage-row="true">
+                        <h4 class="font-semibold text-gray-800 dark:text-gray-100">주행 기록 수정</h4>
+                        <label class="block text-sm text-gray-600 dark:text-gray-300">
+                            날짜
+                            <input type="date" name="date" value="${displayRecord.date}" class="mt-1 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="block text-sm text-gray-600 dark:text-gray-300">
+                                누적거리 (km)
+                                <input type="number" name="value" value="${displayRecord.value}" class="mt-1 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                            </label>
+                            <div class="text-sm text-gray-600 dark:text-gray-300">
+                                일주행거리
+                                <p class="mt-1 rounded bg-gray-100 dark:bg-gray-700 p-2 text-right">${dailyDistance > 0 ? '+' + dailyDistance.toLocaleString() : '-'} km</p>
+                            </div>
+                            <label class="block text-sm text-gray-600 dark:text-gray-300">
+                                주유량 (L)
+                                <input type="number" step="0.1" name="fuelAmount" value="${displayRecord.fuelAmount || ''}" class="mt-1 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                            </label>
+                            <label class="block text-sm text-gray-600 dark:text-gray-300">
+                                리터당 금액 (원/L)
+                                <input type="number" min="0" step="1" name="fuelPricePerLiter" value="${fuelPricePerLiter ?? ''}" class="mt-1 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                            </label>
+                        </div>
+                        <div class="text-sm text-gray-600 dark:text-gray-300">
+                            주유 합계
+                            <p class="mt-1 text-right font-semibold text-gray-900 dark:text-gray-100">${displayRecord.fuelCost ? displayRecord.fuelCost.toLocaleString() + '원' : '-'}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button data-action="save-mileage-record" data-id="${record.id}" class="min-h-[44px] rounded bg-green-600 px-3 py-2 font-medium text-white hover:bg-green-700">저장</button>
+                            <button data-action="cancel-edit-mileage-record" class="min-h-[44px] rounded bg-gray-200 px-3 py-2 font-medium text-gray-800 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-100 dark:hover:bg-gray-500">취소</button>
+                        </div>
+                    </article>
+                `;
+            }
+
+            return `
+                <article class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 shadow-sm">
+                    <div class="mb-3 flex items-center justify-between gap-2 border-b border-gray-200 dark:border-gray-700 pb-2">
+                        <h4 class="font-semibold text-gray-900 dark:text-gray-100">${Helpers.formatDate(new Date(record.date))}</h4>
+                        <div class="flex shrink-0 gap-3">
+                            <button data-action="start-edit-mileage-record" data-id="${record.id}" class="font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400">수정</button>
+                            <button data-action="delete-mileage" data-id="${record.id}" class="font-medium text-red-600 hover:text-red-800 dark:text-red-400">삭제</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-3 gap-y-2">
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">누적거리</p>
+                            <p class="font-semibold text-gray-900 dark:text-gray-100">${record.value.toLocaleString()} km</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">일주행</p>
+                            <p class="font-semibold text-gray-900 dark:text-gray-100">${dailyDistance > 0 ? '+' + dailyDistance.toLocaleString() : '-'} km</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">주유량</p>
+                            <p class="font-semibold text-gray-900 dark:text-gray-100">${record.fuelAmount ? record.fuelAmount.toLocaleString() + ' L' : '-'}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">리터당 금액</p>
+                            <p class="font-semibold text-gray-900 dark:text-gray-100">${fuelPricePerLiter != null ? fuelPricePerLiter.toLocaleString() + '원/L' : '-'}</p>
+                        </div>
+                        <div class="col-span-2 border-t border-gray-100 dark:border-gray-700 pt-2">
+                            <p class="text-xs text-gray-500 dark:text-gray-400">주유 합계</p>
+                            <p class="font-semibold text-indigo-700 dark:text-indigo-300">${record.fuelCost ? record.fuelCost.toLocaleString() + '원' : '-'}</p>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }).join('');
+    }
+
     static renderMaintenanceRecords(records) {
         // 정비 기록은 주행 기록과 별개로 존재할 수 있으므로 모든 정비 기록을 가져옴
         let maintenanceRecords = App.state.vehicleLog.maintenance || [];
@@ -600,6 +710,96 @@ export class VehicleLogView {
                     </tr>
                 `;
             }
+        }).join('');
+    }
+
+    static renderMaintenanceCards() {
+        let maintenanceRecords = [...(App.state.vehicleLog.maintenance || [])];
+        const filter = App.state.selectedMaintenanceFilter;
+        if (filter) {
+            maintenanceRecords = maintenanceRecords.filter(record => record.item === filter);
+        }
+        maintenanceRecords.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        if (maintenanceRecords.length === 0) {
+            return '<p class="rounded-lg bg-white dark:bg-gray-800 p-4 text-center text-gray-500 dark:text-gray-400">정비 기록이 없습니다.</p>';
+        }
+
+        return maintenanceRecords.map(record => {
+            const isEditing = App.state.editingMaintenanceId === record.id;
+            const displayRecord = isEditing ? App.state.editingMaintenanceData : record;
+            const hasCustomItem = !App.state.maintenanceCategories.includes(displayRecord.item);
+
+            if (isEditing) {
+                return `
+                    <article class="rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-800 p-3 shadow-sm space-y-3" data-editing-maintenance-row="true">
+                        <h4 class="font-semibold text-gray-800 dark:text-gray-100">정비 기록 수정</h4>
+                        <label class="block text-sm text-gray-600 dark:text-gray-300">
+                            날짜
+                            <input type="date" name="date" value="${displayRecord.date}" class="mt-1 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                        </label>
+                        <label class="block text-sm text-gray-600 dark:text-gray-300">
+                            항목
+                            <select name="item-select" class="mt-1 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2" onchange="if(this.value === '기타') this.nextElementSibling.classList.remove('hidden'); else this.nextElementSibling.classList.add('hidden');">
+                                ${App.state.maintenanceCategories.map(category => `
+                                    <option value="${category}" ${displayRecord.item === category ? 'selected' : ''}>${category}</option>
+                                `).join('')}
+                                <option value="기타" ${hasCustomItem ? 'selected' : ''}>기타</option>
+                            </select>
+                            <span class="${hasCustomItem ? '' : 'hidden'} mt-2 block">
+                                <input type="text" name="item-other" value="${hasCustomItem ? displayRecord.item : ''}" placeholder="정비 항목 입력" class="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                            </span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <label class="block text-sm text-gray-600 dark:text-gray-300">
+                                비용 (원)
+                                <input type="number" name="cost" value="${displayRecord.cost || ''}" class="mt-1 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                            </label>
+                            <label class="block text-sm text-gray-600 dark:text-gray-300">
+                                주행거리 (km)
+                                <input type="number" name="mileage" value="${displayRecord.mileage || ''}" class="mt-1 w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">
+                            </label>
+                        </div>
+                        <label class="block text-sm text-gray-600 dark:text-gray-300">
+                            메모
+                            <textarea name="notes" rows="3" class="mt-1 w-full resize-y rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-2">${displayRecord.notes || ''}</textarea>
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button data-action="save-maintenance-record" data-id="${record.id}" class="min-h-[44px] rounded bg-green-600 px-3 py-2 font-medium text-white hover:bg-green-700">저장</button>
+                            <button data-action="cancel-edit-maintenance-record" class="min-h-[44px] rounded bg-gray-200 px-3 py-2 font-medium text-gray-800 hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-100 dark:hover:bg-gray-500">취소</button>
+                        </div>
+                    </article>
+                `;
+            }
+
+            return `
+                <article class="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 shadow-sm">
+                    <div class="mb-3 flex items-start justify-between gap-2 border-b border-gray-200 dark:border-gray-700 pb-2">
+                        <div class="min-w-0">
+                            <p class="text-xs text-gray-500 dark:text-gray-400">${Helpers.formatDate(new Date(record.date))}</p>
+                            <h4 class="break-words font-semibold text-gray-900 dark:text-gray-100">${record.item}</h4>
+                        </div>
+                        <div class="flex shrink-0 gap-3">
+                            <button data-action="start-edit-maintenance-record" data-id="${record.id}" class="font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400">수정</button>
+                            <button data-action="delete-maintenance" data-id="${record.id}" class="font-medium text-red-600 hover:text-red-800 dark:text-red-400">삭제</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-3 gap-y-2">
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">비용</p>
+                            <p class="font-semibold text-gray-900 dark:text-gray-100">${record.cost ? record.cost.toLocaleString() + '원' : '-'}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">주행거리</p>
+                            <p class="font-semibold text-gray-900 dark:text-gray-100">${record.mileage ? record.mileage.toLocaleString() + ' km' : '-'}</p>
+                        </div>
+                        <div class="col-span-2 border-t border-gray-100 dark:border-gray-700 pt-2">
+                            <p class="text-xs text-gray-500 dark:text-gray-400">메모</p>
+                            <p class="whitespace-pre-wrap break-words text-gray-800 dark:text-gray-200">${record.notes || '-'}</p>
+                        </div>
+                    </div>
+                </article>
+            `;
         }).join('');
     }
 }

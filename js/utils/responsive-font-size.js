@@ -4,7 +4,7 @@ function updateElementFontSize(element) {
 
     const viewportWidth = element.ownerDocument.defaultView?.innerWidth || window.innerWidth;
     const clampedWidth = Math.min(Math.max(viewportWidth, 360), 1440);
-    const baseSize = 15 + ((clampedWidth - 360) / 1080);
+    const baseSize = 17 + ((clampedWidth - 360) / 1080) * 8;
     element.style.fontSize = `${baseSize * scale / 100}px`;
 }
 

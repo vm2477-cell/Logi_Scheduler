@@ -1234,12 +1234,13 @@ export const App = {
         const dates = this.services.storage.getSavedScheduleDates();
         this.state.historySchedules = dates.map(date => {
             const schedule = this.services.storage.loadScheduleForDate(date);
-            if (!schedule || !schedule.stops) return null;
+            if (!schedule || !Array.isArray(schedule.stops)) return null;
 
             const courseIdsInSchedule = new Set();
             const agenciesInSchedule = new Set();
             const memosInSchedule = new Set();
-            const scheduleStops = schedule.stops.filter(s => s.agencyId);
+            const scheduleStops = schedule.stops.filter(stop => stop?.agencyId);
+            if (scheduleStops.length === 0) return null;
 
             scheduleStops.forEach(stop => {
                 const agency = this.state.cache.agenciesMap.get(stop.agencyId);

@@ -100,7 +100,7 @@ export class ScheduleTable {
 
         return `
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-                <h2 class="text-xl font-bold text-gray-800 dark:text-gray-100">${course.name}</h2>
+                <h2 class="text-base font-bold text-gray-800 dark:text-gray-100">${course.name}</h2>
                 ${!App.state.isEditingLocked ? `
                     <div class="flex items-center gap-2">
                         <button data-action="toggle-correction-mode"

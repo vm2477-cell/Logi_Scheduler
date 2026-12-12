@@ -33,7 +33,7 @@ export class Modals {
         
         return `
             <div class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay">
-                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto ${config.textAlign || 'text-center'}" onclick="if (!event.target.closest('button[data-action]')) { event.stopPropagation(); }">
+                <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-xl w-full max-w-sm max-h-[90vh] overflow-y-auto ${config.textAlign || 'text-center'}" onclick="if (!event.target.closest('[data-action]')) { event.stopPropagation(); }">
                     <h3 class="text-lg font-bold mb-4">${config.title}</h3>
                     <div class="text-gray-600 dark:text-gray-300 mb-6">${config.body}</div>
                     <div class="${buttonContainerClasses}">

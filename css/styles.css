@@ -128,7 +128,7 @@ html.dark {
 /* 모바일 모달 내부 입력 필드 최적화 */
 .modal-overlay input {
   /* iOS 자동 줌 방지 */
-  font-size: 16px !important;
+  font-size: max(16px, 1em) !important;
   /* 터치 지연 제거 */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
