@@ -23,6 +23,7 @@ export class Modals {
             ${this.#renderGroupModal()}
             ${this.#renderAgencySelectorModal()}
             ${this.#renderAdminPasswordModal()}
+            ${this.#renderAuthModal()}
         `;
     }
 
@@ -58,6 +59,34 @@ export class Modals {
             buttons: [
                 { class: 'bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-gray-200 px-4 py-2 rounded hover:bg-gray-400 dark:hover:bg-gray-500', text: '취소', action: 'close-all-modals' },
                 { class: 'bg-indigo-500 text-white px-4 py-2 rounded hover:bg-indigo-600', text: '확인', action: 'confirm-unlock-editing' }
+            ]
+        });
+    }
+
+    static #renderAuthModal() {
+        return this.#createModal({
+            show: App.state.showAuthModal,
+            title: '로그인 또는 회원가입',
+            textAlign: 'text-left',
+            body: `
+                <p class="mb-4">계정으로 로그인하거나 새로 가입해 여러 기기에서 데이터를 동기화할 수 있습니다. 로그인 없이 계속 사용할 수 있으며, 나중에 설정에서 클라우드 동기화를 켜고 로그인할 수도 있습니다.</p>
+                <div class="space-y-3">
+                    <div>
+                        <label for="auth-prompt-email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">이메일</label>
+                        <input type="email" id="auth-prompt-email" autocomplete="email" placeholder="user@example.com"
+                               class="mt-1 block w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 rounded-md p-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="auth-prompt-password" class="block text-sm font-medium text-gray-700 dark:text-gray-300">비밀번호</label>
+                        <input type="password" id="auth-prompt-password" autocomplete="current-password" placeholder="비밀번호"
+                               class="mt-1 block w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 rounded-md p-2 text-sm">
+                    </div>
+                </div>
+            `,
+            buttons: [
+                { class: 'bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700', text: '로그인', action: 'supabase-sign-in' },
+                { class: 'bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700', text: '회원가입', action: 'supabase-sign-up' },
+                { class: 'bg-gray-300 dark:bg-gray-600 text-gray-800 dark:text-gray-200 px-4 py-2 rounded hover:bg-gray-400 dark:hover:bg-gray-500 col-span-2', text: '로그인 없이 계속', action: 'dismiss-auth-prompt' }
             ]
         });
     }

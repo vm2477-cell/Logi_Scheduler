@@ -37,7 +37,7 @@ export class HistoryView {
                         <input type="text"
                                id="history-search-input"
                                value="${App.state.historySearchQuery}"
-                               placeholder="코스, 대리점, 메모 내용 검색..."
+                               placeholder="코스, 대리점, 특이사항 검색..."
                                class="block w-full pl-10 pr-10 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl leading-5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all shadow-sm">
 
                         <!-- 검색어가 있을 때만 보여주는 'X' 초기화 버튼 -->
@@ -139,6 +139,19 @@ export class HistoryView {
                 <p class="text-gray-700 dark:text-gray-300 mb-3">
                     <span class="font-semibold">대리점:</span> ${schedule.agencyNames}
                 </p>
+                ${schedule.courseNotes?.length ? `
+                    <div class="mb-4 p-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800">
+                        <p class="font-semibold text-indigo-800 dark:text-indigo-200 mb-2">당일 코스 특이사항</p>
+                        <div class="space-y-2">
+                            ${schedule.courseNotes.map(note => `
+                                <p class="whitespace-pre-wrap break-words text-sm text-gray-700 dark:text-gray-300">
+                                    <span class="font-semibold">${App.utils.escapeHtml(note.courseName)}:</span>
+                                    ${App.utils.escapeHtml(note.text)}
+                                </p>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
                 <div class="flex justify-end space-x-2">
                     <button data-action="view-past" data-date="${schedule.date}" class="px-4 py-2 bg-indigo-500 text-white rounded-md hover:bg-indigo-600 text-sm font-medium">스케줄 보기</button>
                     <button data-action="load-past" data-date="${schedule.date}" class="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 text-sm font-medium">현재 날짜로 불러오기</button>

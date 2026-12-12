@@ -30,6 +30,7 @@ export const AppState = {
     // 메시지 관련
     driverName: '',
     additionalMessagesByCourse: {},
+    courseNotesByCourse: {},
     selectedMessageCourseId: null,
     messagePreviewFilterCourseId: null,
     showMessageArrivalTime: true,
@@ -107,6 +108,7 @@ export const AppState = {
     showAgencyEditModal: false,
     showGroupModal: false,
     showAdminPasswordModal: false,
+    showAuthModal: false,
     
     showHardReloadModal: false,
     // 모달 데이터
@@ -118,7 +120,6 @@ export const AppState = {
     isGpsAutoRecordEnabled: false,
     isAutoSmsOnDepartureEnabled: false,
     isAutoNavigationOnDepartureEnabled: false,
-    pendingAutoDepartureSms: null,
     dateToLoad: null,
     fileToRestore: null,
     cameraDataToApply: null,

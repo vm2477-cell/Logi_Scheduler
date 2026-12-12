@@ -183,6 +183,16 @@ function handleFormSubmit(e) {
 function handleInputChange(e) {
     const target = e.target;
 
+    if (target.hasAttribute('data-course-note')) {
+        handleCourseNoteInput(target);
+        if (App.state.autoSaveTimer) {
+            clearTimeout(App.state.autoSaveTimer);
+            App.state.autoSaveTimer = null;
+        }
+        App.saveSchedule(true);
+        return;
+    }
+
     if (target.name === 'palletSlipIssued' && target.closest('[data-editing-row="true"]') && App.state.editingAgencyData) {
         App.state.editingAgencyData.palletSlipIssued = target.checked;
         return;
@@ -280,6 +290,9 @@ function handleAppInput(e) {
     // 추가 메시지
     if (target.id === 'additionalMessage') {
         handleAdditionalMessageInput(target);
+    }
+    else if (target.hasAttribute('data-course-note')) {
+        handleCourseNoteInput(target);
     }
     // 검색 입력
     else if (target.id === 'course-manager-search') {
@@ -653,6 +666,12 @@ function handleAdditionalMessageInput(target) {
     App.state.additionalMessagesByCourse[selectedCourseId] = target.value;
     App.updaters.updateMessagePreview();
     App.debouncedSave();
+}
+
+function handleCourseNoteInput(target) {
+    const courseId = target.dataset.courseId || 'null';
+    App.state.courseNotesByCourse[courseId] = target.value;
+    App.debouncedSave(true);
 }
 
 function handleCourseManagerSearch(target) {

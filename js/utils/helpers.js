@@ -3,6 +3,16 @@
 export const Helpers = {
     // ... (기존에 Helpers 객체에 다른 유틸리티 함수들이 있었다면 여기에 포함됩니다.)
 
+    escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+    },
+
     /**
      * 텍스트가 검색어와 일치하는지 확인합니다.
      * - 대소문자를 구분하지 않습니다.

@@ -190,7 +190,9 @@ export const App = {
         try {
             console.log('🚀 배송 스케줄러 앱 초기화 중...');
 
-            const savedDeviceId = localStorage.getItem('logistics_device_id') ||
+            const existingDeviceId = localStorage.getItem('logistics_device_id');
+            const isFirstUse = !existingDeviceId;
+            const savedDeviceId = existingDeviceId ||
                 (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `device-${Date.now()}-${Math.random().toString(16).slice(2)}`);
             localStorage.setItem('logistics_device_id', savedDeviceId);
             this.state.deviceId = savedDeviceId;
@@ -286,6 +288,16 @@ export const App = {
 
             // 세션 상태 복원
             await this.restoreSessionState();
+
+            const hasSeenAuthPrompt = localStorage.getItem('logistics_auth_prompt_seen') === 'true';
+            const isAuthConfigured = this.state.supabaseUrl &&
+                this.state.supabaseUrl !== 'YOUR_SUPABASE_URL' &&
+                this.state.supabaseAnonKey &&
+                this.state.supabaseAnonKey !== 'YOUR_SUPABASE_ANON_KEY';
+            if (isFirstUse && !hasSeenAuthPrompt && !this.state.currentUser && isAuthConfigured) {
+                this.state.showAuthModal = true;
+                localStorage.setItem('logistics_auth_prompt_seen', 'true');
+            }
             
             // 현재 날짜 설정
             this.setInitialDate();
@@ -1019,6 +1031,7 @@ export const App = {
             })),
             departureTimes: this.state.departureTimesByCourse,
             additionalMessages: this.state.additionalMessagesByCourse,
+            courseNotes: { ...this.state.courseNotesByCourse },
             courseCompletionStatus: this.state.courseCompletionStatus,
             selectedCourseOrder: this.state.selectedCourseOrder,
             lastModified: new Date().toISOString(), // 마지막 수정 시간 추가
@@ -1058,13 +1071,13 @@ export const App = {
     },
 
     // 디바운스된 저장
-    debouncedSave() {
+    debouncedSave(force = false) {
         if (this.state.viewMode === 'history' || 
             this.state.draggedStopId !== null || 
             this.state.isEditingLocked) return;
 
         // 실제 데이터 변경이 없는 경우 저장하지 않음
-        if (JSON.stringify(this.state.editableStops) === JSON.stringify(this.state._lastSavedEditableStopsSnapshot)) {
+        if (!force && JSON.stringify(this.state.editableStops) === JSON.stringify(this.state._lastSavedEditableStopsSnapshot)) {
             this.state.lastSaved = '변경사항 없음';
             this.updateLastSaved();
             return;
@@ -1149,6 +1162,11 @@ export const App = {
             });
             
             this.state.additionalMessagesByCourse = dailySchedule.additionalMessages || {};
+            this.state.courseNotesByCourse = dailySchedule.courseNotes &&
+                typeof dailySchedule.courseNotes === 'object' &&
+                !Array.isArray(dailySchedule.courseNotes)
+                ? dailySchedule.courseNotes
+                : {};
             this.state.courseCompletionStatus = dailySchedule.courseCompletionStatus || {};
             this.state.selectedCourseOrder = dailySchedule.selectedCourseOrder || [];
             this.state.isCompleted = isPastOrToday && (dailySchedule.isCompleted || false);
@@ -1159,6 +1177,7 @@ export const App = {
             this.state.editableStops = [];
             this.state.departureTimesByCourse = {};
             this.state.additionalMessagesByCourse = {};
+            this.state.courseNotesByCourse = {};
             this.state.courseCompletionStatus = {};
             this.state.selectedCourseOrder = [];
             this.state.isCompleted = false;
@@ -1262,6 +1281,23 @@ export const App = {
             const courseNames = courseNamesList.length > 0 ? courseNamesList.join(', ') : '미지정';
             const agencyNames = [...agenciesInSchedule].join(', ');
             const allMemos = [...memosInSchedule].join(' ');
+            const savedCourseNotes = schedule.courseNotes &&
+                typeof schedule.courseNotes === 'object' &&
+                !Array.isArray(schedule.courseNotes)
+                ? schedule.courseNotes
+                : {};
+            const courseNotes = Object.entries(savedCourseNotes)
+                .map(([courseId, note]) => {
+                    if (typeof note !== 'string' || !note.trim()) return null;
+                    const course = courseId === 'null'
+                        ? null
+                        : this.state.cache.coursesMap.get(Number(courseId));
+                    return {
+                        courseName: course?.name || (courseId === 'null' ? '코스 미지정' : '코스'),
+                        text: note.trim()
+                    };
+                })
+                .filter(Boolean);
             const turnCount = courseIdsInSchedule.size;
             const isCompleted = schedule.isCompleted || false;
 
@@ -1273,9 +1309,10 @@ export const App = {
                 agencyNames, 
                 distanceType, 
                 courseNames, 
+                courseNotes,
                 turnCount, 
                 isCompleted,
-                searchMetadata: `${date} ${agencyNames} ${courseNames} ${allMemos}`.toLowerCase()
+                searchMetadata: `${date} ${agencyNames} ${courseNames} ${allMemos} ${courseNotes.map(item => item.text).join(' ')}`.toLowerCase()
             };
         }).filter(Boolean);
     },

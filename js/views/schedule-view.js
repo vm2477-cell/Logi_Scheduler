@@ -204,7 +204,8 @@ export class ScheduleView {
                 stops: App.state.editableStops 
             };
             const memoHtml = this.renderCourseMemo(rotation.course);
-            scheduleContent.innerHTML = memoHtml + ScheduleTable.render(rotation);
+            const courseNoteHtml = this.renderCourseNote(rotation.course);
+            scheduleContent.innerHTML = memoHtml + courseNoteHtml + ScheduleTable.render(rotation);
         } else {
             scheduleContent.innerHTML = rotations.map((rotation, index) => {
                 const activeStop = App.state.activeAgencySelectorStopId ? 
@@ -212,10 +213,12 @@ export class ScheduleView {
                 const activeCourseId = activeStop ? activeStop.courseId : null;
                 const isActiveCourse = rotation.course.id === activeCourseId;
                 const memoHtml = this.renderCourseMemo(rotation.course);
+                const courseNoteHtml = this.renderCourseNote(rotation.course);
 
                 return `
                     <div class="relative ${isActiveCourse ? 'z-10' : 'z-0'} mt-8 pt-6 border-t-4 border-indigo-500 dark:border-indigo-400 rounded-lg bg-gray-50 dark:bg-gray-900/50 shadow-lg p-4">
                         ${memoHtml}
+                        ${courseNoteHtml}
                         ${ScheduleTable.render(rotation)}
                     </div>
                 `;
@@ -223,6 +226,25 @@ export class ScheduleView {
         }
         
         MessagePreview.update();
+    }
+
+    static renderCourseNote(course) {
+        const courseId = course?.id ?? 'null';
+        const courseKey = String(courseId);
+        const courseName = course?.name || '코스 미지정';
+        const note = App.state.courseNotesByCourse[courseKey] || '';
+
+        return `
+            <div class="mb-4 p-3 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 rounded-lg">
+                <label for="course-note-${courseKey}" class="block text-sm font-semibold text-indigo-800 dark:text-indigo-200 mb-2">
+                    ${App.utils.escapeHtml(courseName)} 특이사항
+                </label>
+                <textarea id="course-note-${courseKey}" data-course-note data-course-id="${courseKey}"
+                          class="w-full min-h-20 p-2 rounded border border-indigo-200 dark:border-indigo-700 bg-white dark:bg-gray-800 text-sm text-gray-800 dark:text-gray-200 resize-y"
+                          placeholder="이 날짜 코스의 특이사항을 입력하세요."
+                          ${App.state.isEditingLocked ? 'readonly' : ''}>${App.utils.escapeHtml(note)}</textarea>
+            </div>
+        `;
     }
 
     static renderCourseMemo(course) {

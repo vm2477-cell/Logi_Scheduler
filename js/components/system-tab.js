@@ -89,11 +89,11 @@ export class SystemTab {
 
                 <div class="flex items-center justify-between">
                     <div>
-                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">대리점 이탈 시 자동 길안내:</span>
+                        <span class="text-sm font-medium text-gray-700 dark:text-gray-300">도착 5분 후 자동 길안내:</span>
                         <span class="ml-2 text-xs ${App.state.isAutoNavigationOnDepartureEnabled ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}">
                             ${App.state.isAutoNavigationOnDepartureEnabled ? '활성화됨' : '비활성화'}
                         </span>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">GPS 자동 기록과 기본 길안내 앱 설정이 필요합니다. 문자 앱 열기도 켜져 있으면 길안내 후 문자 앱을 엽니다.</p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">GPS 도착 기록 5분 후 다음 대리점으로 길안내합니다. 마지막 대리점은 GPS 출발 기록 시 공장 복귀를 안내합니다. 문자 앱 열기와는 별도로 동작하며 GPS 자동 기록과 기본 길안내 앱 설정이 필요합니다.</p>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" id="auto-navigation-departure-toggle" data-action="toggle-auto-navigation-on-departure" class="sr-only peer" ${App.state.isAutoNavigationOnDepartureEnabled ? 'checked' : ''}>
