@@ -78,6 +78,8 @@ export class Modals {
         if (!App.state.showAgencyEditModal || !App.state.agencyToEdit) return '';
 
         const agency = App.state.agencyToEdit;
+        const palletMethod = agency.palletMethod ?? (agency.unloadingMethod === '지게차' ? 'forklift' : 'manual');
+        const unloadingDoor = agency.unloadingDoor ?? (agency.doorLocation === '옆문' ? 'side' : 'rear');
 
         const body = `
             <form data-action="save-agency-changes" class="space-y-4 text-left">
@@ -120,15 +122,15 @@ export class Modals {
                 <div>
                     <label for="edit-agency-pallet-method" class="block text-sm font-medium text-gray-700 dark:text-gray-300">파레트 하차방법</label>
                     <select id="edit-agency-pallet-method" name="palletMethod" class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                        <option value="manual" ${agency.palletMethod === 'manual' || (!agency.palletMethod && agency.unloadingMethod !== '지게차') ? 'selected' : ''}>수작업</option>
-                        <option value="forklift" ${agency.palletMethod === 'forklift' || agency.unloadingMethod === '지게차' ? 'selected' : ''}>지게차</option>
+                        <option value="manual" ${palletMethod === 'manual' ? 'selected' : ''}>수작업</option>
+                        <option value="forklift" ${palletMethod === 'forklift' ? 'selected' : ''}>지게차</option>
                     </select>
                 </div>
                 <div>
                     <label for="edit-agency-door-location" class="block text-sm font-medium text-gray-700 dark:text-gray-300">하차시 문위치</label>
                     <select id="edit-agency-door-location" name="unloadingDoor" class="mt-1 block w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                        <option value="rear" ${agency.unloadingDoor === 'rear' || (!agency.unloadingDoor && agency.doorLocation !== '옆문') ? 'selected' : ''}>뒷문</option>
-                        <option value="side" ${agency.unloadingDoor === 'side' || agency.doorLocation === '옆문' ? 'selected' : ''}>옆문</option>
+                        <option value="rear" ${unloadingDoor === 'rear' ? 'selected' : ''}>뒷문</option>
+                        <option value="side" ${unloadingDoor === 'side' ? 'selected' : ''}>옆문</option>
                     </select>
                 </div>
                 <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">

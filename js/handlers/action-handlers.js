@@ -3254,6 +3254,23 @@ export const ActionHandlers = {
         const agencyData = App.state.agencyToEdit;
         if (!agencyData) return;
 
+        const form = modal.querySelector('form[data-action="save-agency-changes"]');
+        if (!form) {
+            showNotification('대리점 수정 내용을 찾지 못해 저장할 수 없습니다.', 'error');
+            return;
+        }
+
+        form.querySelectorAll('[name]').forEach(field => {
+            if (field.name === 'courseIds') return;
+
+            if (field.name.startsWith('coursePriority-')) {
+                if (!agencyData.coursePriorities) agencyData.coursePriorities = {};
+                agencyData.coursePriorities[field.name.replace('coursePriority-', '')] = field.value;
+            } else {
+                agencyData[field.name] = field.type === 'checkbox' ? field.checked : field.value;
+            }
+        });
+
         const agencyIndex = App.state.agencies.findIndex(a => a.id === agencyData.id);
         if (agencyIndex === -1) return;
 
@@ -3311,6 +3328,12 @@ export const ActionHandlers = {
         cleaned.longitude = data.longitude ? parseFloat(data.longitude) : null;
         cleaned.geofenceRadius = parseInt(data.geofenceRadius, 10) || 20;
         cleaned.palletSlipIssued = data.palletSlipIssued === true || data.palletSlipIssued === 'true' || data.palletSlipIssued === 'on' || data.palletSlipIssued === 1;
+        cleaned.palletMethod = data.palletMethod === 'forklift' ||
+            (!data.palletMethod && data.unloadingMethod === '지게차') ? 'forklift' : 'manual';
+        cleaned.unloadingDoor = data.unloadingDoor === 'side' ||
+            (!data.unloadingDoor && data.doorLocation === '옆문') ? 'side' : 'rear';
+        cleaned.unloadingMethod = cleaned.palletMethod === 'forklift' ? '지게차' : '수작업';
+        cleaned.doorLocation = cleaned.unloadingDoor === 'side' ? '옆문' : '뒷문';
 
         // coursePriorities 정리
         const cleanPriorities = {};

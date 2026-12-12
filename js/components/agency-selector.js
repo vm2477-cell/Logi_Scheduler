@@ -21,13 +21,16 @@ export class AgencySelector {
     }
 
     static #renderAgencyInfo(agency) {
-        const palletMethod = agency.palletMethod === 'forklift' || agency.unloadingMethod === '\uC9C0\uAC8C\uCC28' ? '\uC9C0\uAC8C\uCC28' : '\uC218\uC791\uC5C5';
-        const unloadingDoor = agency.unloadingDoor === 'side' || agency.doorLocation === '\uC606\uBB38' ? '\uC606\uBB38' : '\uB4B7\uBB38';
+        const palletMethodValue = agency.palletMethod ?? (agency.unloadingMethod === '\uC9C0\uAC8C\uCC28' ? 'forklift' : 'manual');
+        const unloadingDoorValue = agency.unloadingDoor ?? (agency.doorLocation === '\uC606\uBB38' ? 'side' : 'rear');
+        const palletMethod = palletMethodValue === 'forklift' ? '\uC9C0\uAC8C\uCC28' : '\uC218\uC791\uC5C5';
+        const unloadingDoor = unloadingDoorValue === 'side' ? '\uC606\uBB38' : '\uB4B7\uBB38';
         const palletSlipIssued = agency.palletSlipIssued === true || agency.palletSlipIssued === 'true' || agency.palletSlipIssued === 'on';
 
         return `
-            <span class="block text-2xl leading-tight font-medium sm:text-sm">${agency.name}</span>
-            <span class="block text-xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uD558\uCC28\uBC29\uBC95: ${palletMethod} \u00B7 \uD558\uCC28\uC2DC \uBB38\uC704\uCE58: ${unloadingDoor}</span>
+            <span class="block text-2xl leading-tight font-semibold text-indigo-700 dark:text-indigo-300 sm:text-sm">${agency.name}</span>
+            <span class="block text-xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uD558\uCC28\uBC29\uBC95: ${palletMethod}</span>
+            <span class="block text-xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uD558\uCC28\uC2DC \uBB38\uC704\uCE58: ${unloadingDoor}</span>
             <span class="block text-xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uD30C\uB808\uD2B8 \uC774\uB3D9\uC804\uD45C: ${palletSlipIssued ? '\uBC1C\uD589' : '\uBBF8\uBC1C\uD589'}</span>
             <span class="block text-xl leading-tight text-gray-600 dark:text-gray-300 sm:text-xs">\uB0A9\uD488 \uBD88\uAC00\uC2DC\uAC04: ${agency.unavailableTimes || '-'}</span>
             ${agency.memo ? `

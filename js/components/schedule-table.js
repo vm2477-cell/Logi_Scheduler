@@ -16,10 +16,22 @@ export class ScheduleTable {
         );
 
         const totals = Calculations.calculateTotals(stopsWithTimes, App.state.travelTimes);
+        const rotationCount = App.getters.getRotationsForDay().length;
+        const courseIds = course.id === null || course.id === undefined
+            ? new Set()
+            : new Set([Number(course.id)]);
+        const distanceType = Calculations.calculateDistanceType(stops, courseIds, App.state.courses);
+        const courseNameColor = rotationCount > 1
+            ? 'text-blue-700 dark:text-sky-300'
+            : distanceType === '초장거리'
+                ? 'text-red-700 dark:text-red-300'
+                : distanceType === '중장거리'
+                    ? 'text-amber-800 dark:text-yellow-300'
+                    : 'text-indigo-700 dark:text-indigo-300';
 
         return `
             <div class="space-y-4">
-                ${this.#renderHeader(course)}
+                ${this.#renderHeader(course, courseNameColor)}
                 ${this.#renderControls(courseId)}
                 <div class="schedule-rows space-y-2 sm:space-y-3" data-course-id="${courseId}">
                         ${this.#renderFactoryRow(course.id)}
@@ -83,7 +95,7 @@ export class ScheduleTable {
         `;
     }
 
-    static #renderHeader(course) {
+    static #renderHeader(course, courseNameColor) {
         const isRecording = App.state.activeCorrectionCourseId === course.id;
         const isGpsEnabled = App.state.isGpsAutoRecordEnabled;
 
@@ -100,7 +112,7 @@ export class ScheduleTable {
 
         return `
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-                <h2 class="text-base font-bold text-gray-800 dark:text-gray-100">${course.name}</h2>
+                <h2 class="text-base font-bold ${courseNameColor}">${course.name}</h2>
                 ${!App.state.isEditingLocked ? `
                     <div class="flex items-center gap-2">
                         <button data-action="toggle-correction-mode"
